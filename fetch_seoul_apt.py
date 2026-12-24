@@ -118,13 +118,25 @@ def main():
         raise RuntimeError("MOLIT_API_KEY 환경변수가 비어 있습니다. GitHub Secrets에 등록해 주세요.")
 
     existing = load_existing()
-    # 기존 데이터가 있으면 최근 2개월만 증분 업데이트, 없으면 최근 12개월(빠른 초기 구축) 또는 36개월 수집
-    if existing:
+    full_months = get_months(48)  # 최근 4년 (48개월)
+
+    # 기존 data.json에 이미 포함된 연월 확인
+    existing_yms = set(
+        str(r.get("ym", "")).replace("-", "")
+        for r in existing if r.get("ym")
+    )
+    missing_months = [ym for ym in full_months if ym not in existing_yms]
+
+    if not existing:
+        target_months = full_months
+        print(f"초기 전체 수집 모드: 최근 4년 {len(target_months)}개월 ({target_months[0]} ~ {target_months[-1]}) 수집")
+    elif missing_months:
+        # 누락된 과거 월 + 최신 증분(최근 2개월) 합쳐서 한 번에 수집
+        target_months = sorted(set(missing_months + get_months(2)))
+        print(f"누락 기간 보충 + 증분 모드: 기존 {len(existing)}건 유지, {len(target_months)}개월 ({target_months[0]} ~ {target_months[-1]}) 수집")
+    else:
         target_months = get_months(2)
         print(f"증분 업데이트 모드: 기존 {len(existing)}건 유지, 최근 {target_months} 수집")
-    else:
-        target_months = get_months(12)
-        print(f"초기 수집 모드: 최근 {len(target_months)}개월 ({target_months[0]} ~ {target_months[-1]}) 수집")
 
     new_rows = []
     success = 0
