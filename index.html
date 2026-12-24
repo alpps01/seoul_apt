@@ -1178,7 +1178,7 @@ print("저장 완료: seoul_apt_3y.json")`;
 
     function formatDeltaBadgeHtml(pct, prevText = '', darkBg = false) {
       if (!Number.isFinite(pct)) {
-        return `<span class="${darkBg ? 'text-slate-400' : 'text-slate-400'}">비교 없음</span>`;
+        return `<span class="text-slate-400">비교 없음</span>`;
       }
       const sign = pct > 0 ? '+' : '';
       const cls = pct > 0
@@ -1346,7 +1346,6 @@ print("저장 완료: seoul_apt_3y.json")`;
       months.forEach((ym, mIdx) => {
         const year = Number(ym.slice(0, 4));
         const month = Number(ym.slice(5, 7));
-        // 최근 3년간 완만한 회복 → 상승 → 조정 → 재상승 곡선 반영
         const macroFactor = 0.90 + (mIdx / 35) * 0.24 + Math.sin((mIdx - 4) * 0.34) * 0.035;
         const seasonVol = 0.85 + Math.sin((month - 2) * 0.65) * 0.24;
 
@@ -1447,21 +1446,15 @@ print("저장 완료: seoul_apt_3y.json")`;
 
     async function saveApiSettingsToStorage(settings) {
       state.apiSettings = { ...state.apiSettings, ...settings };
-      try {
-        localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(state.apiSettings));
-      } catch (_) {}
-      try {
-        await idbPut(STORE_SETTINGS, 'apiConfig', state.apiSettings);
-      } catch (_) {}
+      try { localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(state.apiSettings)); } catch (_) {}
+      try { await idbPut(STORE_SETTINGS, 'apiConfig', state.apiSettings); } catch (_) {}
       updateApiKeyBadge();
       scheduleAutoSync();
     }
 
     async function loadApiSettingsFromStorage() {
       let loaded = null;
-      try {
-        loaded = await idbGet(STORE_SETTINGS, 'apiConfig');
-      } catch (_) {}
+      try { loaded = await idbGet(STORE_SETTINGS, 'apiConfig'); } catch (_) {}
       if (!loaded) {
         try {
           const raw = localStorage.getItem(LS_SETTINGS_KEY);
@@ -1490,17 +1483,13 @@ print("저장 완료: seoul_apt_3y.json")`;
     async function saveDatasetToCache(rows, source, lastSyncAt = null) {
       try {
         await idbPut(STORE_DATASETS, 'current', { rows, source, lastSyncAt, savedAt: new Date().toISOString() });
-      } catch (_) {
-        // 미리보기 샌드박스 등에서 IndexedDB가 제한될 경우 무시
-      }
+      } catch (_) {}
     }
 
     async function loadDatasetFromCache() {
       try {
         const cached = await idbGet(STORE_DATASETS, 'current');
-        if (cached && Array.isArray(cached.rows) && cached.rows.length > 0) {
-          return cached;
-        }
+        if (cached && Array.isArray(cached.rows) && cached.rows.length > 0) return cached;
       } catch (_) {}
       return null;
     }
@@ -1580,6 +1569,112 @@ print("저장 완료: seoul_apt_3y.json")`;
       }
     }
 
+    function rebuildAptIndex() {
+      const map = new Map();
+      for (const r of state.allRows) {
+        const key = `${r.district}|${r.dong}|${r.apt}`;
+        let item = map.get(key);
+        if (!item) {
+          item = { apt: r.apt, district: r.district, dong: r.dong, buildYear: r.buildYear, count: 0, sumPrice: 0 };
+          map.set(key, item);
+        }
+        item.count++;
+        item.sumPrice += r.price;
+      }
+      state.aptIndex = Array.from(map.values())
+        .map(it => ({ ...it, avg: it.count ? it.sumPrice / it.count : 0 }))
+        .sort((a, b) => b.count - a.count || a.apt.localeCompare(b.apt, 'ko'));
+
+      const popularHtml = state.aptIndex.slice(0, 8).map(it => `
+        <button type="button" data-quick-apt="${escapeHtml(it.apt)}" data-quick-dist="${escapeHtml(it.district)}" data-quick-dong="${escapeHtml(it.dong)}"
+          class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[11px] font-medium whitespace-nowrap transition">
+          ${escapeHtml(it.apt)} <span class="text-slate-400">(${escapeHtml(it.district.replace('구', ''))})</span>
+        </button>`).join('');
+      setHtml('popularAptChips', popularHtml);
+    }
+
+    /* =========================================================
+     * 7. 필터 설정 계산 & 데이터 필터링
+     * ========================================================= */
+    function getCurrentFilterConfig() {
+      const bounds = getDataMonthBounds();
+      const preset = byId('filterPeriodPreset')?.value || 'all';
+      let startYm = bounds.minYm;
+      let endYm = bounds.maxYm;
+
+      if (preset === 'custom') {
+        const s = byId('filterStartYm')?.value || bounds.minYm;
+        const e = byId('filterEndYm')?.value || bounds.maxYm;
+        startYm = s <= e ? s : e;
+        endYm = s <= e ? e : s;
+      } else if (preset !== 'all') {
+        const n = Math.max(1, Number(preset) || 12);
+        endYm = bounds.maxYm;
+        startYm = shiftYm(endYm, -(n - 1));
+      }
+
+      return {
+        preset,
+        startYm,
+        endYm,
+        zone: byId('filterZone')?.value || 'ALL',
+        district: byId('filterDistrict')?.value || 'ALL',
+        sizeKey: byId('filterSize')?.value || 'ALL',
+        ageKey: byId('filterAge')?.value || 'ALL',
+        priceKey: byId('filterPriceRange')?.value || 'ALL',
+        excludeCancelled: Boolean(byId('chkExcludeCancelled')?.checked),
+        excludeDirect: Boolean(byId('chkExcludeDirect')?.checked),
+        aptQuery: (state.aptSearchQuery || '').trim()
+      };
+    }
+
+    function getPreviousCompareRange(startYm, endYm) {
+      const durationMonths = Math.max(1, buildMonthRange(startYm, endYm).length);
+      const prevEnd = shiftYm(startYm, -1);
+      const prevStart = shiftYm(prevEnd, -(durationMonths - 1));
+      return { prevStart, prevEnd, durationMonths };
+    }
+
+    function filterRowsWithConfig(cfg, ignoreLocation = false, overrideRange = null) {
+      const sYm = overrideRange ? overrideRange.startYm : cfg.startYm;
+      const eYm = overrideRange ? overrideRange.endYm : cfg.endYm;
+      const tokens = cfg.aptQuery ? cfg.aptQuery.toLowerCase().split(/\s+/).filter(Boolean) : [];
+
+      return state.allRows.filter(r => {
+        if (r.ym < sYm || r.ym > eYm) return false;
+        if (cfg.excludeCancelled && r.cancelled) return false;
+        if (cfg.excludeDirect && r.direct) return false;
+        if (!ignoreLocation) {
+          if (cfg.zone !== 'ALL' && r.zone !== cfg.zone) return false;
+          if (cfg.district !== 'ALL' && r.district !== cfg.district) return false;
+        }
+        if (cfg.sizeKey !== 'ALL' && r.sizeKey !== cfg.sizeKey) return false;
+        if (cfg.ageKey !== 'ALL' && r.ageKey !== cfg.ageKey) return false;
+        if (cfg.priceKey !== 'ALL' && r.priceKey !== cfg.priceKey) return false;
+        if (tokens.length > 0) {
+          const hay = `${r.apt} ${r.district} ${r.dong}`.toLowerCase();
+          if (!tokens.every(t => hay.includes(t))) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateMobileFilterBadge(cfg) {
+      const badge = byId('mobileFilterCountBadge');
+      if (!badge) return;
+      let cnt = 0;
+      if (cfg.preset !== 'all') cnt++;
+      if (cfg.zone !== 'ALL') cnt++;
+      if (cfg.district !== 'ALL') cnt++;
+      if (cfg.sizeKey !== 'ALL') cnt++;
+      if (cfg.ageKey !== 'ALL') cnt++;
+      if (cfg.priceKey !== 'ALL') cnt++;
+      if (cfg.excludeDirect) cnt++;
+      if (!cfg.excludeCancelled) cnt++;
+      badge.textContent = String(cnt);
+      badge.classList.toggle('hidden', cnt === 0);
+    }
+
     /* =========================================================
      * 8. KPI & 아파트 검색 집중 요약 렌더링
      * ========================================================= */
@@ -1622,7 +1717,6 @@ print("저장 완료: seoul_apt_3y.json")`;
       setText('aptSumMin', st.count ? formatEok(st.min) : '-');
       setText('aptSumLatest', latest ? `${formatEok(latest.price)} (${latest.dateStr.slice(2)})` : '-');
 
-      // 일치 단지 빠른 좁히기 칩
       const uniq = new Map();
       for (const r of rows) {
         const k = `${r.district}|${r.dong}|${r.apt}`;
@@ -1748,7 +1842,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         });
       }
 
-      // 자치구 멀티 비교 칩 렌더링
       const chipHtml = DISTRICTS.map(d => {
         const idx = state.compareDistricts.indexOf(d.name);
         const active = idx >= 0;
@@ -1760,7 +1853,6 @@ print("저장 완료: seoul_apt_3y.json")`;
       }).join('');
       setHtml('compareDistrictChips', chipHtml);
 
-      // 구별 멀티 비교 차트 (자치구/권역 필터 무시, 나머지 기간/평형/연식/가격/검색/해제/직거래 필터 준수)
       const multiRows = filterRowsWithConfig(cfg, true);
       const datasets = state.compareDistricts.map((guName, i) => {
         const bucket = new Map();
@@ -1850,7 +1942,6 @@ print("저장 완료: seoul_apt_3y.json")`;
       if (!svg) return;
       const meta = getMetricMeta();
 
-      // 지도는 전체 25개구 흐름을 보기 위해 구/권역 필터는 해제하되 나머지 필터는 반영
       const mapRows = filterRowsWithConfig(cfg, true);
       const { prevStart, prevEnd, durationMonths } = getPreviousCompareRange(cfg.startYm, cfg.endYm);
       const prevMapRows = filterRowsWithConfig(cfg, true, { startYm: prevStart, endYm: prevEnd });
@@ -1881,7 +1972,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         };
       });
 
-      // 순위 계산
       [...statsList].filter(s => s.count > 0).sort((a, b) => b.curMetricVal - a.curMetricVal)
         .forEach((s, idx) => { s.priceRank = idx + 1; });
       [...statsList].filter(s => s.count > 0).sort((a, b) => b.count - a.count)
@@ -1897,7 +1987,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         hasPrevData: prevMapRows.length > 0
       };
 
-      // 상단 동기간 비교 배너
       setText('mapComparePeriodText', `${compareMeta.curLabel} vs 직전 ${durationMonths}개월 (${compareMeta.prevLabel})`);
       setHtml('mapCompareSeoulText', `서울 전체 ${meta.label}: <strong class="text-slate-800 dark:text-slate-100">${meta.formatter(calcMetricValue(seoulCur))}</strong> (${formatDeltaBadgeHtml(calcPctChange(calcMetricValue(seoulCur), calcMetricValue(seoulPrev)))}) · 거래량 <strong class="text-slate-800 dark:text-slate-100">${seoulCur.count.toLocaleString('ko-KR')}건</strong> (${formatDeltaBadgeHtml(calcPctChange(seoulCur.count, seoulPrev.count))})`);
 
@@ -1913,7 +2002,6 @@ print("저장 완료: seoul_apt_3y.json")`;
       }
       setHtml('mapCompareHighlights', hlHtml);
 
-      // 색상 스케일 범위
       const validVals = statsList
         .filter(s => s.count > 0)
         .map(s => state.mapColorMode === 'volume' ? s.count : s.curMetricVal);
@@ -1923,7 +2011,6 @@ print("저장 완료: seoul_apt_3y.json")`;
       const focusedDistrict = state.selectedMapDistrict || (cfg.district !== 'ALL' ? cfg.district : null);
       const strokeBase = isDark() ? '#0f172a' : '#ffffff';
 
-      // SVG 빌드 (배경 한강 + 25개구 폴리곤)
       const polyMarkup = SEOUL_MAP_POLYGONS.map(p => {
         const st = statsByDist.get(p.name);
         const fill = getMapFillColor(st, minVal, maxVal);
@@ -1960,7 +2047,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         ${polyMarkup}
       `;
 
-      // 범례
       let legendHtml = '';
       if (state.mapColorMode === 'change') {
         legendHtml = `<span>직전 동기간 대비 증감률 색상</span>
@@ -1974,7 +2060,6 @@ print("저장 완료: seoul_apt_3y.json")`;
       }
       setHtml('mapLegendBar', legendHtml);
 
-      // 마우스 호버 툴팁 & 클릭 선택 바인딩
       const wrapper = byId('seoulMapWrapper');
       const tooltip = byId('seoulMapTooltip');
       const supportsHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -2113,6 +2198,7 @@ print("저장 완료: seoul_apt_3y.json")`;
         const zoneSel = byId('filterZone');
         const distSel = byId('filterDistrict');
         if (zoneSel) zoneSel.value = 'ALL';
+        populateDistrictSelects('ALL');
         if (distSel) distSel.value = guName;
         applyFiltersAndRender();
         showToast(`${guName} 필터가 전체 대시보드에 적용되었습니다.`, 'info');
@@ -2420,7 +2506,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         }
       }
 
-      // 자치구 × 연식 히트맵
       const cellVals = [];
       const matrix = DISTRICTS.map(d => {
         const guRows = rows.filter(r => r.district === d.name);
@@ -2596,6 +2681,7 @@ print("저장 완료: seoul_apt_3y.json")`;
         const distSel = byId('filterDistrict');
         const zoneSel = byId('filterZone');
         if (zoneSel) zoneSel.value = 'ALL';
+        populateDistrictSelects('ALL');
         if (distSel) distSel.value = district;
       }
       applyFiltersAndRender();
@@ -3043,11 +3129,8 @@ print("저장 완료: seoul_apt_3y.json")`;
       try {
         return new TextDecoder('utf-8', { fatal: true }).decode(buf);
       } catch (_) {
-        try {
-          return new TextDecoder('euc-kr').decode(buf);
-        } catch (__) {
-          return new TextDecoder('utf-8').decode(buf);
-        }
+        try { return new TextDecoder('euc-kr').decode(buf); }
+        catch (__) { return new TextDecoder('utf-8').decode(buf); }
       }
     }
 
@@ -3287,14 +3370,12 @@ print("저장 완료: seoul_apt_3y.json")`;
     }
 
     function bindEvents() {
-      // 다크모드
       onEvent('btnToggleDark', 'click', () => {
         document.documentElement.classList.toggle('dark');
         try { localStorage.setItem('seoul_apt_dark', isDark() ? '1' : '0'); } catch (_) {}
         renderActiveTabOnly();
       });
 
-      // 상단 버튼
       onEvent('btnOpenDataModal', 'click', () => openDataModal('api'));
       onEvent('btnOpenSyncDiag', 'click', () => openDataModal('api'));
       onEvent('btnCloseDataModal', 'click', closeDataModal);
@@ -3303,7 +3384,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         runRealtimeIncrementalSync().catch(err => showToast(`동기화 오류: ${err.message}`, 'error'));
       });
 
-      // 모달 탭 & OpenAPI
       document.querySelectorAll('.modal-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchModalTab(btn.dataset.modalTab));
       });
@@ -3345,7 +3425,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         }
       });
 
-      // 파일 업로드 (드래그 앤 드롭 포함)
       const dz = byId('dropZone');
       const fi = byId('fileUploadInput');
       if (dz && fi) {
@@ -3368,7 +3447,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         });
       }
 
-      // 백업 · 복원 · 샘플 초기화
       onEvent('btnDownloadJsonBackup', 'click', downloadJsonBackup);
       onEvent('btnImportJsonBackupTrigger', 'click', () => byId('inputImportJsonCache')?.click());
       onEvent('inputImportJsonCache', 'change', e => {
@@ -3381,7 +3459,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         showToast('샘플 벤치마크 데이터로 초기화되었습니다.', 'info');
       });
 
-      // 아파트 검색 & 자동완성
       const aptInput = byId('filterAptSearch');
       if (aptInput) {
         aptInput.addEventListener('input', e => {
@@ -3446,7 +3523,6 @@ print("저장 완료: seoul_apt_3y.json")`;
       onEvent('btnClearAptSearch', 'click', clearAptFn);
       onEvent('btnCloseAptSummary', 'click', clearAptFn);
 
-      // 필터 이벤트
       onEvent('filterPeriodPreset', 'change', e => {
         const row = byId('customPeriodRow');
         if (row) row.classList.toggle('hidden', e.target.value !== 'custom');
@@ -3466,7 +3542,6 @@ print("저장 완료: seoul_apt_3y.json")`;
       onEvent('chkExcludeDirect', 'change', applyFiltersAndRender);
       onEvent('btnResetFilters', 'click', resetAllFilters);
 
-      // 지표 선택 버튼
       document.querySelectorAll('.metric-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.metric = btn.dataset.metric;
@@ -3480,12 +3555,10 @@ print("저장 완료: seoul_apt_3y.json")`;
         });
       });
 
-      // 탭 전환 (PC)
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // 모바일 하단 고정 내비게이션 탭
       document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const target = btn.dataset.mtabNav;
@@ -3499,7 +3572,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         });
       });
 
-      // 모바일 필터 접기/펼치기
       onEvent('btnToggleMobileFilters', 'click', () => {
         state.mobileFiltersOpen = !state.mobileFiltersOpen;
         const body = byId('collapsibleFilterBody');
@@ -3510,7 +3582,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         if (btn) btn.setAttribute('aria-expanded', String(state.mobileFiltersOpen));
       });
 
-      // 멀티 비교 자치구 칩
       onEvent('compareDistrictChips', 'click', e => {
         const btn = e.target.closest('[data-compare-dist]');
         if (!btn) return;
@@ -3528,7 +3599,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         renderMonthlyTab(state.filteredRows, getCurrentFilterConfig());
       });
 
-      // 지도 컨트롤
       document.querySelectorAll('.map-color-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.mapColorMode = btn.dataset.mapColor;
@@ -3595,7 +3665,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         byId('mapDetailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
-      // 실거래 내역 테이블 / 모바일 카드
       onEvent('tableSortSelect', 'change', e => {
         state.tableSort = e.target.value;
         state.tablePage = 1;
@@ -3618,7 +3687,6 @@ print("저장 완료: seoul_apt_3y.json")`;
         if (btn) selectApartmentComplex(btn.dataset.selectApt, btn.dataset.selectDist, btn.dataset.selectDong);
       });
 
-      // 화면 크기 변경 시 모바일 지도 시트 동기화
       window.addEventListener('resize', () => {
         if (window.innerWidth >= 1024) {
           const sheet = byId('mobileMapSheet');
