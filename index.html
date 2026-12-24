@@ -1505,6 +1505,23 @@ print("저장 완료: seoul_apt_3y.json")`;
       return null;
     }
 
+    async function loadStaticDataJson() {
+      try {
+        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const payload = await res.json();
+        const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.rows) ? payload.rows : []);
+        if (!rows.length) return null;
+        return {
+          rows,
+          source: payload.source === 'MOLIT_OPENAPI' ? 'api' : 'upload',
+          lastSyncAt: payload.updatedAt || null
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+
     async function clearDatasetCache() {
       try { await idbDelete(STORE_DATASETS, 'current'); } catch (_) {}
     }
@@ -1554,124 +1571,12 @@ print("저장 완료: seoul_apt_3y.json")`;
 
     function updateApiKeyBadge() {
       const hasKey = Boolean(state.apiSettings.serviceKey && state.apiSettings.serviceKey.trim());
-      setText('apiKeyStatusBadge', hasKey ? 'API 키 저장됨 ✓' : 'API 키 미등록');
-    }
-
-    function rebuildAptIndex() {
-      const map = new Map();
-      for (const r of state.allRows) {
-        if (r.cancelled) continue;
-        const key = `${r.district}|${r.dong}|${r.apt}`;
-        let item = map.get(key);
-        if (!item) {
-          item = { apt: r.apt, district: r.district, dong: r.dong, buildYear: r.buildYear, count: 0, priceSum: 0 };
-          map.set(key, item);
-        }
-        item.count++;
-        item.priceSum += r.price;
-      }
-      state.aptIndex = Array.from(map.values())
-        .map(it => ({ ...it, avg: it.priceSum / it.count }))
-        .sort((a, b) => b.count - a.count);
-
-      // 주요 단지 빠른 선택 칩 (거래량 상위 8개)
-      const chipsHtml = state.aptIndex.slice(0, 8).map(it =>
-        `<button type="button" data-quick-apt="${escapeHtml(it.apt)}" data-quick-dist="${escapeHtml(it.district)}" data-quick-dong="${escapeHtml(it.dong)}"
-          class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-blue-950/70 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 font-medium whitespace-nowrap transition">
-          ${escapeHtml(it.apt)} <span class="text-[10px] text-slate-400">(${escapeHtml(it.district.replace('구', ''))})</span>
-        </button>`
-      ).join('');
-      setHtml('popularAptChips', chipsHtml);
-    }
-
-    function matchAptQuery(row, query) {
-      if (!query) return true;
-      const tokens = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-      if (!tokens.length) return true;
-      const hay = `${row.apt} ${row.district} ${row.dong} ${row.zone}`.toLowerCase();
-      return tokens.every(tok => hay.includes(tok));
-    }
-
-    /* =========================================================
-     * 7. 필터 계산 & 직전 동기간 비교 범위 산출
-     * ========================================================= */
-    function getCurrentFilterConfig() {
-      const bounds = getDataMonthBounds();
-      const preset = byId('filterPeriodPreset')?.value || 'all';
-      let startYm = bounds.minYm;
-      let endYm = bounds.maxYm;
-
-      if (preset === 'custom') {
-        startYm = byId('filterStartYm')?.value || bounds.minYm;
-        endYm = byId('filterEndYm')?.value || bounds.maxYm;
-        if (startYm > endYm) { const t = startYm; startYm = endYm; endYm = t; }
-      } else if (preset !== 'all') {
-        const months = Number(preset);
-        endYm = bounds.maxYm;
-        startYm = shiftYm(endYm, -(months - 1));
-        if (startYm < bounds.minYm) startYm = bounds.minYm;
-      }
-
-      return {
-        preset,
-        startYm,
-        endYm,
-        zone: byId('filterZone')?.value || 'ALL',
-        district: byId('filterDistrict')?.value || 'ALL',
-        size: byId('filterSize')?.value || 'ALL',
-        age: byId('filterAge')?.value || 'ALL',
-        price: byId('filterPriceRange')?.value || 'ALL',
-        excludeCancelled: Boolean(byId('chkExcludeCancelled')?.checked),
-        excludeDirect: Boolean(byId('chkExcludeDirect')?.checked),
-        aptQuery: state.aptSearchQuery.trim()
-      };
-    }
-
-    function getPreviousCompareRange(startYm, endYm) {
-      const months = buildMonthRange(startYm, endYm);
-      const len = Math.max(1, months.length);
-      const prevEnd = shiftYm(startYm, -1);
-      const prevStart = shiftYm(prevEnd, -(len - 1));
-      return { prevStart, prevEnd, durationMonths: len };
-    }
-
-    function filterRowsWithConfig(cfg, ignoreDistrictAndZone = false, overrideRange = null) {
-      const sYm = overrideRange ? overrideRange.startYm : cfg.startYm;
-      const eYm = overrideRange ? overrideRange.endYm : cfg.endYm;
-
-      return state.allRows.filter(r => {
-        if (r.ym < sYm || r.ym > eYm) return false;
-        if (cfg.excludeCancelled && r.cancelled) return false;
-        if (cfg.excludeDirect && r.direct) return false;
-        if (!ignoreDistrictAndZone) {
-          if (cfg.zone !== 'ALL' && r.zone !== cfg.zone) return false;
-          if (cfg.district !== 'ALL' && r.district !== cfg.district) return false;
-        }
-        if (cfg.size !== 'ALL' && r.sizeKey !== cfg.size) return false;
-        if (cfg.age !== 'ALL' && r.ageKey !== cfg.age) return false;
-        if (cfg.price !== 'ALL' && r.priceKey !== cfg.price) return false;
-        if (cfg.aptQuery && !matchAptQuery(r, cfg.aptQuery)) return false;
-        return true;
-      });
-    }
-
-    function updateMobileFilterBadge(cfg) {
-      const badge = byId('mobileFilterCountBadge');
-      if (!badge) return;
-      let activeCount = 0;
-      if (cfg.preset !== 'all') activeCount++;
-      if (cfg.zone !== 'ALL') activeCount++;
-      if (cfg.district !== 'ALL') activeCount++;
-      if (cfg.size !== 'ALL') activeCount++;
-      if (cfg.age !== 'ALL') activeCount++;
-      if (cfg.price !== 'ALL') activeCount++;
-      if (!cfg.excludeCancelled) activeCount++;
-      if (cfg.excludeDirect) activeCount++;
-      if (activeCount > 0) {
-        badge.textContent = String(activeCount);
-        badge.classList.remove('hidden');
+      if (hasKey) {
+        setText('apiKeyStatusBadge', 'API 키 저장됨 ✓');
+      } else if (state.dataSource === 'api') {
+        setText('apiKeyStatusBadge', '자동 수집 연동됨 ✓');
       } else {
-        badge.classList.add('hidden');
+        setText('apiKeyStatusBadge', 'API 키 미등록');
       }
     }
 
@@ -3738,8 +3643,13 @@ print("저장 완료: seoul_apt_3y.json")`;
 
       await loadApiSettingsFromStorage();
 
+      const staticData = await loadStaticDataJson();
       const cached = await loadDatasetFromCache();
-      if (cached) {
+      if (staticData) {
+        state.allRows = staticData.rows.map(normalizeRow);
+        state.dataSource = staticData.source || 'api';
+        state.lastSyncAt = staticData.lastSyncAt || null;
+      } else if (cached) {
         state.allRows = cached.rows.map(normalizeRow);
         state.dataSource = cached.source || 'upload';
         state.lastSyncAt = cached.lastSyncAt || cached.savedAt || null;
@@ -3751,6 +3661,7 @@ print("저장 완료: seoul_apt_3y.json")`;
 
       syncMonthInputsBounds();
       rebuildAptIndex();
+      updateApiKeyBadge();
       updateStatusBanner();
       applyFiltersAndRender();
       scheduleAutoSync();
