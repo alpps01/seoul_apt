@@ -1,0 +1,39 @@
+name: Update Seoul Apt Real Estate Data
+
+on:
+  schedule:
+    # 매일 한국시간(KST) 오전 6시 00분 자동 실행 (UTC 21:00)
+    - cron: '0 21 * * *'
+  workflow_dispatch: # Actions 탭에서 수동 실행 가능
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Fetch Seoul Apt Data from MOLIT OpenAPI
+        env:
+          MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
+        run: python fetch_seoul_apt.py
+
+      - name: Commit and push updated data.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          if git diff --staged --quiet; then
+            echo "변경된 실거래 데이터가 없습니다."
+          else
+            git commit -m "chore: auto update seoul apt data.json"
+            git push
+          fi
