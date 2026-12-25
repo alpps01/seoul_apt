@@ -20,7 +20,7 @@ SEOUL_CODES = [
     ("11620", "관악구"), ("11650", "서초구"), ("11680", "강남구"), ("11710", "송파구"), ("11740", "강동구")
 ]
 
-def get_months(count):
+def get_months(count=36):
     now = datetime.now(KST)
     y, m = now.year, now.month
     out = []
