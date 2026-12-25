@@ -1,0 +1,11 @@
+{
+  "source": "MOLIT_OPENAPI",
+  "updatedAt": "2026-12-25T16:21:42.133666+09:00",
+  "totalCount": 210165,
+  "files": [
+    "data_2023.json",
+    "data_2024.json",
+    "data_2025.json",
+    "data_2026.json"
+  ]
+}
