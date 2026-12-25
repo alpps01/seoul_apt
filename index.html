@@ -3713,7 +3713,18 @@ print("저장 완료: seoul_apt_3y.json")`;
 
       const staticData = await loadStaticDataJson();
       const cached = await loadDatasetFromCache();
-      if (staticData) {
+      if (staticData && cached) {
+        // 기존 브라우저 캐시(4년치 등)와 data.json(최신 자동 수집)을 병합하여 데이터 유실 방지
+        const staticRows = staticData.rows.map(normalizeRow);
+        const cachedRows = cached.rows.map(normalizeRow);
+        state.allRows = dedupeRows([...cachedRows, ...staticRows]);
+        state.dataSource = staticData.source || cached.source || 'api';
+        state.lastSyncAt = [staticData.lastSyncAt, cached.lastSyncAt || cached.savedAt]
+          .filter(Boolean)
+          .sort()
+          .pop() || null;
+        await saveDatasetToCache(state.allRows, state.dataSource, state.lastSyncAt);
+      } else if (staticData) {
         state.allRows = staticData.rows.map(normalizeRow);
         state.dataSource = staticData.source || 'api';
         state.lastSyncAt = staticData.lastSyncAt || null;
