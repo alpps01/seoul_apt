@@ -1495,8 +1495,41 @@ print("저장 완료: seoul_apt_3y.json")`;
     }
 
     async function loadStaticDataJson() {
+      const ts = Date.now();
+      // 1) 연도별 분할 데이터(data_index.json -> data_2023.json, data_2024.json ...) 우선 로드
       try {
-        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store' });
+        const idxRes = await fetch(`./data_index.json?t=${ts}`, { cache: 'no-store' });
+        if (idxRes.ok) {
+          const idxPayload = await idxRes.json();
+          const files = Array.isArray(idxPayload.files) ? idxPayload.files : [];
+          if (files.length > 0) {
+            const parts = await Promise.all(
+              files.map(async fname => {
+                try {
+                  const r = await fetch(`./${fname}?t=${ts}`, { cache: 'no-store' });
+                  if (!r.ok) return [];
+                  const p = await r.json();
+                  return Array.isArray(p) ? p : (Array.isArray(p.rows) ? p.rows : []);
+                } catch (_) {
+                  return [];
+                }
+              })
+            );
+            const mergedRows = parts.flat();
+            if (mergedRows.length > 0) {
+              return {
+                rows: mergedRows,
+                source: idxPayload.source === 'MOLIT_OPENAPI' ? 'api' : 'upload',
+                lastSyncAt: idxPayload.updatedAt || null
+              };
+            }
+          }
+        }
+      } catch (_) {}
+
+      // 2) 기존 단일 data.json 폴백 로드 (호환성 유지)
+      try {
+        const res = await fetch(`./data.json?t=${ts}`, { cache: 'no-store' });
         if (!res.ok) return null;
         const payload = await res.json();
         const rows = Array.isArray(payload) ? payload : (Array.isArray(payload.rows) ? payload.rows : []);
