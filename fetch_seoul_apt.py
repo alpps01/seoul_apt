@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -8,6 +9,7 @@ from datetime import datetime, timezone, timedelta
 
 KST = timezone(timedelta(hours=9))
 DATA_FILE = "data.json"
+INDEX_FILE = "data_index.json"
 
 ENDPOINT_BASIC = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade"
 ENDPOINT_DEV = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev"
@@ -20,7 +22,10 @@ SEOUL_CODES = [
     ("11620", "관악구"), ("11650", "서초구"), ("11680", "강남구"), ("11710", "송파구"), ("11740", "강동구")
 ]
 
-def get_months(count=36):
+def log(msg):
+    print(msg, flush=True)
+
+def get_months(count=48):
     now = datetime.now(KST)
     y, m = now.year, now.month
     out = []
@@ -32,15 +37,61 @@ def get_months(count=36):
     return sorted(out)
 
 def load_existing():
-    if not os.path.exists(DATA_FILE):
-        return []
-    try:
-        with open(DATA_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data.get("rows", []) if isinstance(data, dict) else []
-    except Exception as e:
-        print(f"기존 {DATA_FILE} 읽기 실패 (새로 생성): {e}")
-        return []
+    rows = []
+    if os.path.exists(INDEX_FILE):
+        try:
+            with open(INDEX_FILE, "r", encoding="utf-8") as f:
+                idx = json.load(f)
+            for fname in idx.get("files", []):
+                if os.path.exists(fname):
+                    with open(fname, "r", encoding="utf-8") as df:
+                        data = json.load(df)
+                        part = data.get("rows", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
+                        rows.extend(part)
+        except Exception as e:
+            log(f"기존 분할 파일 읽기 실패: {e}")
+    if os.path.exists(DATA_FILE):
+        try:
+            with open(DATA_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                part = data.get("rows", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
+                rows.extend(part)
+        except Exception as e:
+            log(f"기존 {DATA_FILE} 읽기 실패 (무시): {e}")
+    return rows
+
+def save_split_by_year(rows):
+    updated_at = datetime.now(KST).isoformat()
+    by_year = {}
+    for r in rows:
+        ym = str(r.get("ym") or r.get("dateStr") or "")
+        year = ym[:4] if len(ym) >= 4 and ym[:4].isdigit() else "etc"
+        by_year.setdefault(year, []).append(r)
+
+    files = []
+    for year in sorted(by_year.keys()):
+        fname = f"data_{year}.json"
+        payload = {
+            "source": "MOLIT_OPENAPI",
+            "updatedAt": updated_at,
+            "year": year,
+            "rows": by_year[year]
+        }
+        with open(fname, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+        size_mb = os.path.getsize(fname) / (1024 * 1024)
+        log(f"저장됨: {fname} ({len(by_year[year])}건, {size_mb:.2f} MB)")
+        files.append(fname)
+
+    index_payload = {
+        "source": "MOLIT_OPENAPI",
+        "updatedAt": updated_at,
+        "totalCount": len(rows),
+        "files": files
+    }
+    with open(INDEX_FILE, "w", encoding="utf-8") as f:
+        json.dump(index_payload, f, ensure_ascii=False, indent=2)
+    log(f"인덱스 저장됨: {INDEX_FILE} (총 {len(rows)}건, {len(files)}개 파일)")
 
 def dedupe_rows(rows):
     seen = {}
@@ -67,11 +118,10 @@ def fetch_month_district(service_key, code, gu, ym):
         url = f"{endpoint}?{params}"
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=20) as resp:
+            with urllib.request.urlopen(req, timeout=10) as resp:
                 xml_bytes = resp.read()
             root = ET.fromstring(xml_bytes)
 
-            # 오류 코드 확인
             err_code = root.findtext(".//returnReasonCode") or root.findtext(".//resultCode")
             if err_code and err_code not in ("00", "000", "0"):
                 err_msg = root.findtext(".//returnAuthMsg") or root.findtext(".//resultMsg") or ""
@@ -118,9 +168,8 @@ def main():
         raise RuntimeError("MOLIT_API_KEY 환경변수가 비어 있습니다. GitHub Secrets에 등록해 주세요.")
 
     existing = load_existing()
-    full_months = get_months(48)  # 최근 4년 (48개월)
+    full_months = get_months(48)
 
-    # 기존 data.json에 이미 포함된 연월 확인
     existing_yms = set(
         str(r.get("ym", "")).replace("-", "")
         for r in existing if r.get("ym")
@@ -129,42 +178,38 @@ def main():
 
     if not existing:
         target_months = full_months
-        print(f"초기 전체 수집 모드: 최근 4년 {len(target_months)}개월 ({target_months[0]} ~ {target_months[-1]}) 수집")
+        log(f"초기 전체 수집 모드: 최근 4년 {len(target_months)}개월 ({target_months[0]} ~ {target_months[-1]}) 수집 시작")
     elif missing_months:
-        # 누락된 과거 월 + 최신 증분(최근 2개월) 합쳐서 한 번에 수집
         target_months = sorted(set(missing_months + get_months(2)))
-        print(f"누락 기간 보충 + 증분 모드: 기존 {len(existing)}건 유지, {len(target_months)}개월 ({target_months[0]} ~ {target_months[-1]}) 수집")
+        log(f"누락 기간 보충 + 증분 모드: 기존 {len(existing)}건 유지, {len(target_months)}개월 ({target_months[0]} ~ {target_months[-1]}) 수집 시작")
     else:
         target_months = get_months(2)
-        print(f"증분 업데이트 모드: 기존 {len(existing)}건 유지, 최근 {target_months} 수집")
+        log(f"증분 업데이트 모드: 기존 {len(existing)}건 유지, 최근 {target_months} 수집 시작")
 
     new_rows = []
     success = 0
     fail = 0
-    for ym in target_months:
+    total_months = len(target_months)
+    for m_idx, ym in enumerate(target_months, 1):
+        m_count = 0
         for code, gu in SEOUL_CODES:
             try:
                 rows = fetch_month_district(service_key, code, gu, ym)
                 new_rows.extend(rows)
+                m_count += len(rows)
                 success += 1
             except Exception as e:
                 fail += 1
-                print(f"[실패] {ym} {gu}: {e}")
-            time.sleep(0.08)
+                log(f"  [실패] {ym} {gu}: {e}")
+            time.sleep(0.03)
+        log(f"[{m_idx}/{total_months}] {ym} 완료 (이번달 {m_count}건 / 누적성공 {success}, 누적실패 {fail})")
 
     if success == 0:
-        raise RuntimeError(f"모든 API 요청이 실패했습니다 (실패 {fail}건). 기존 data.json을 보호합니다.")
+        raise RuntimeError(f"모든 API 요청이 실패했습니다 (실패 {fail}건). 기존 데이터를 보호합니다.")
 
     merged = dedupe_rows(existing + new_rows)
-    payload = {
-        "source": "MOLIT_OPENAPI",
-        "updatedAt": datetime.now(KST).isoformat(),
-        "rows": merged
-    }
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False)
-
-    print(f"완료! 성공 {success} / 실패 {fail} / 신규응답 {len(new_rows)}건 / 최종 {len(merged)}건 저장")
+    save_split_by_year(merged)
+    log(f"전체 완료! 성공 {success} / 실패 {fail} / 신규응답 {len(new_rows)}건 / 최종 {len(merged)}건 분할 저장")
 
 if __name__ == "__main__":
     main()
