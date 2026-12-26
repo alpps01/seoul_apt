@@ -177,41 +177,46 @@ def main():
 
     existing = load_existing()
     full_months = get_months(48)
+    recent_months = set(get_months(2))
 
-    existing_yms = set(
-        str(r.get("ym", "")).replace("-", "")
-        for r in existing if r.get("ym")
-    )
-    missing_months = [ym for ym in full_months if ym not in existing_yms]
+    # 기존 데이터에 존재하는 (월, 자치구) 조합 집계
+    existing_pairs = set()
+    for r in existing:
+        ym = str(r.get("ym", "")).replace("-", "")
+        gu = str(r.get("district", "")).strip()
+        if ym and gu:
+            existing_pairs.add((ym, gu))
+
+    # 최근 2개월 전체 + 과거 48개월 중 누락된 (월, 자치구) 조합만 타겟으로 추출
+    target_tasks = []
+    for ym in full_months:
+        for code, gu in SEOUL_CODES:
+            if ym in recent_months or (ym, gu) not in existing_pairs:
+                target_tasks.append((ym, code, gu))
 
     if not existing:
-        target_months = full_months
-        log(f"초기 전체 수집 모드: 최근 4년 {len(target_months)}개월 ({target_months[0]} ~ {target_months[-1]}) 수집 시작")
-    elif missing_months:
-        target_months = sorted(set(missing_months + get_months(2)))
-        log(f"누락 기간 보충 + 증분 모드: 기존 {len(existing)}건 유지, {len(target_months)}개월 ({target_months[0]} ~ {target_months[-1]}) 수집 시작")
+        log(f"초기 전체 수집 모드: 최근 4년 {len(target_tasks)}개 (월×자치구) 구간 수집 시작")
     else:
-        target_months = get_months(2)
-        log(f"증분 업데이트 모드: 기존 {len(existing)}건 유지, 최근 {target_months} 수집 시작")
+        missing_past = len(target_tasks) - (len(recent_months) * len(SEOUL_CODES))
+        log(f"자동 누락 보충 + 증분 모드: 기존 {len(existing)}건 유지, 과거 누락 {max(0, missing_past)}구간 + 최근 2개월 = 총 {len(target_tasks)}구간 수집 시작")
 
     new_rows = []
     success = 0
     fail = 0
-    total_months = len(target_months)
-    for m_idx, ym in enumerate(target_months, 1):
-        m_count = 0
-        for code, gu in SEOUL_CODES:
-            try:
-                rows = fetch_month_district(service_key, code, gu, ym)
-                new_rows.extend(rows)
-                m_count += len(rows)
-                success += 1
-            except Exception as e:
-                fail += 1
-                log(f"  [실패] {ym} {gu}: {e}")
-            time.sleep(0.25)
-        log(f"[{m_idx}/{total_months}] {ym} 완료 (이번달 {m_count}건 / 누적성공 {success}, 누적실패 {fail})")
-        if m_idx % 5 == 0 and new_rows:
+    total_tasks = len(target_tasks)
+    for idx, (ym, code, gu) in enumerate(target_tasks, 1):
+        try:
+            rows = fetch_month_district(service_key, code, gu, ym)
+            new_rows.extend(rows)
+            success += 1
+        except Exception as e:
+            fail += 1
+            log(f"  [실패] {ym} {gu}: {e}")
+        time.sleep(0.25)
+
+        if idx % 25 == 0 or idx == total_tasks:
+            log(f"[{idx}/{total_tasks}] 진행 중 (신규응답 {len(new_rows)}건 / 누적성공 {success}, 누적실패 {fail})")
+        if idx % 125 == 0 and new_rows:
             merged_mid = dedupe_rows(existing + new_rows)
             save_split_by_year(merged_mid)
 
