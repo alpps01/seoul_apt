@@ -105,7 +105,7 @@ def dedupe_rows(rows):
         seen[key] = r
     return list(seen.values())
 
-def fetch_month_district(service_key, code, gu, ym):
+def fetch_month_district(service_key, code, gu, ym, max_retries=2):
     params = urllib.parse.urlencode({
         "serviceKey": service_key,
         "LAWD_CD": code,
@@ -114,52 +114,60 @@ def fetch_month_district(service_key, code, gu, ym):
         "pageNo": 1
     })
     last_err = None
-    for endpoint in (ENDPOINT_BASIC, ENDPOINT_DEV):
-        url = f"{endpoint}?{params}"
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                xml_bytes = resp.read()
-            root = ET.fromstring(xml_bytes)
-
-            err_code = root.findtext(".//returnReasonCode") or root.findtext(".//resultCode")
-            if err_code and err_code not in ("00", "000", "0"):
-                err_msg = root.findtext(".//returnAuthMsg") or root.findtext(".//resultMsg") or ""
-                raise RuntimeError(f"API 오류({err_code}): {err_msg}")
-
-            out = []
-            for it in root.findall(".//item"):
-                txt = lambda *tags: next((it.findtext(t).strip() for t in tags if it.findtext(t)), "")
-                raw_price = txt("dealAmount", "거래금액").replace(",", "").strip()
-                price = int(raw_price) if raw_price.isdigit() else 0
-                raw_area = txt("excluUseAr", "전용면적").strip()
-                area = float(raw_area) if raw_area else 0.0
-                if price <= 0 or area <= 0:
-                    continue
-                y = txt("dealYear", "년")
-                m = txt("dealMonth", "월").zfill(2)
-                d = (txt("dealDay", "일") or "01").zfill(2)
-                raw_floor = txt("floor", "층")
-                floor = int(raw_floor) if raw_floor.lstrip("-").isdigit() else 1
-                raw_by = txt("buildYear", "건축년도")
-                build_year = int(raw_by) if raw_by.isdigit() else 2000
-                cdeal = txt("cdealType", "해제여부")
-                out.append({
-                    "ym": f"{y}-{m}",
-                    "dateStr": f"{y}-{m}-{d}",
-                    "district": gu,
-                    "dong": txt("umdNm", "법정동"),
-                    "apt": txt("aptNm", "아파트") or "미상",
-                    "area": round(area, 2),
-                    "floor": floor,
-                    "buildYear": build_year,
-                    "price": price,
-                    "direct": "직거래" in txt("dealingGbn", "거래유형"),
-                    "cancelled": bool(cdeal and cdeal != "-")
+    for attempt in range(max_retries + 1):
+        for endpoint in (ENDPOINT_BASIC, ENDPOINT_DEV):
+            url = f"{endpoint}?{params}"
+            try:
+                req = urllib.request.Request(url, headers={
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                    "Accept": "application/xml,text/xml,*/*;q=0.8",
+                    "Connection": "close"
                 })
-            return out
-        except Exception as e:
-            last_err = e
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    xml_bytes = resp.read()
+                root = ET.fromstring(xml_bytes)
+
+                err_code = root.findtext(".//returnReasonCode") or root.findtext(".//resultCode")
+                if err_code and err_code not in ("00", "000", "0"):
+                    err_msg = root.findtext(".//returnAuthMsg") or root.findtext(".//resultMsg") or ""
+                    raise RuntimeError(f"API 오류({err_code}): {err_msg}")
+
+                out = []
+                for it in root.findall(".//item"):
+                    txt = lambda *tags: next((it.findtext(t).strip() for t in tags if it.findtext(t)), "")
+                    raw_price = txt("dealAmount", "거래금액").replace(",", "").strip()
+                    price = int(raw_price) if raw_price.isdigit() else 0
+                    raw_area = txt("excluUseAr", "전용면적").strip()
+                    area = float(raw_area) if raw_area else 0.0
+                    if price <= 0 or area <= 0:
+                        continue
+                    y = txt("dealYear", "년")
+                    m = txt("dealMonth", "월").zfill(2)
+                    d = (txt("dealDay", "일") or "01").zfill(2)
+                    raw_floor = txt("floor", "층")
+                    floor = int(raw_floor) if raw_floor.lstrip("-").isdigit() else 1
+                    raw_by = txt("buildYear", "건축년도")
+                    build_year = int(raw_by) if raw_by.isdigit() else 2000
+                    cdeal = txt("cdealType", "해제여부")
+                    out.append({
+                        "ym": f"{y}-{m}",
+                        "dateStr": f"{y}-{m}-{d}",
+                        "district": gu,
+                        "dong": txt("umdNm", "법정동"),
+                        "apt": txt("aptNm", "아파트") or "미상",
+                        "area": round(area, 2),
+                        "floor": floor,
+                        "buildYear": build_year,
+                        "price": price,
+                        "direct": "직거래" in txt("dealingGbn", "거래유형"),
+                        "cancelled": bool(cdeal and cdeal != "-")
+                    })
+                return out
+            except Exception as e:
+                last_err = e
+        if attempt < max_retries:
+            wait = 1.5 * (attempt + 1)
+            time.sleep(wait)
     raise last_err or RuntimeError("API 호출 실패")
 
 def main():
@@ -201,8 +209,11 @@ def main():
             except Exception as e:
                 fail += 1
                 log(f"  [실패] {ym} {gu}: {e}")
-            time.sleep(0.03)
+            time.sleep(0.25)
         log(f"[{m_idx}/{total_months}] {ym} 완료 (이번달 {m_count}건 / 누적성공 {success}, 누적실패 {fail})")
+        if m_idx % 5 == 0 and new_rows:
+            merged_mid = dedupe_rows(existing + new_rows)
+            save_split_by_year(merged_mid)
 
     if success == 0:
         raise RuntimeError(f"모든 API 요청이 실패했습니다 (실패 {fail}건). 기존 데이터를 보호합니다.")
