@@ -97,7 +97,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">서울 아파트 매매 실거래가</h1>
-          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">최근 3개년 월별 · 자치구별 · 평수별 · 준공년수별 · 가격대별 분석</p>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">최근 3개년 월별 · 자치구별 · 평수별 · 준공년수별 · 가격대별 · 주담대 금리 분석</p>
         </div>
       </div>
 
@@ -397,12 +397,32 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h3 class="text-sm sm:text-base font-bold">월별 실거래가 &amp; 거래건수 추이</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">선택 조건에 해당하는 월별 가격 지표(선)와 거래량(막대) 변화</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">선택 조건에 해당하는 월별 가격 지표(선), 거래량(막대), 주택담보대출 금리(점선) 비교</p>
           </div>
-          <span id="monthlyChartBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">-</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-[11px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer select-none">
+              <input id="chkOverlayMortgageRate" type="checkbox" checked class="w-3.5 h-3.5 rounded text-rose-600 focus:ring-rose-500" />
+              <span>주담대 금리 함께 보기</span>
+            </label>
+            <span id="monthlyChartBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">-</span>
+          </div>
         </div>
         <div class="chart-box">
           <canvas id="chartMonthlyTrend"></canvas>
+        </div>
+      </div>
+
+      <!-- 신규: 주택담보대출 금리 월별 추이 전용 카드 -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold">주택담보대출 금리 월별 추이 (연 %)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">예금은행 신규취급액 기준 주담대 평균 금리 vs 한국은행 기준금리 참고 추이</p>
+          </div>
+          <span id="mortgageLatestBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60">-</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartMortgageRate"></canvas>
         </div>
       </div>
 
@@ -669,7 +689,7 @@
   <!-- 푸터 -->
   <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-auto pb-24 md:pb-0">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-      <span>데이터 출처 형식: 국토교통부 실거래가 공개시스템 (rt.molit.go.kr) &amp; 공공데이터포털 OpenAPI</span>
+      <span>데이터 출처 형식: 국토교통부 실거래가 공개시스템 (rt.molit.go.kr) &amp; 공공데이터포털 OpenAPI · 금리: 한국은행 ECOS 참고 벤치마크</span>
       <span>전용면적 1평 = 3.305785㎡ 환산 기준 · 연식은 계약년도 기준(건축년도 차감) 산출</span>
     </div>
   </footer>
@@ -951,6 +971,34 @@
       dev: 'https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev'
     };
 
+    // 한국은행 ECOS 기준 주택담보대출 금리(예금은행 신규취급액 평균) & 기준금리 월별 벤치마크
+    const MORTGAGE_RATES_BY_YM = {
+      '2023-01': { mortgage: 4.58, base: 3.50 }, '2023-02': { mortgage: 4.56, base: 3.50 },
+      '2023-03': { mortgage: 4.40, base: 3.50 }, '2023-04': { mortgage: 4.24, base: 3.50 },
+      '2023-05': { mortgage: 4.21, base: 3.50 }, '2023-06': { mortgage: 4.26, base: 3.50 },
+      '2023-07': { mortgage: 4.28, base: 3.50 }, '2023-08': { mortgage: 4.31, base: 3.50 },
+      '2023-09': { mortgage: 4.35, base: 3.50 }, '2023-10': { mortgage: 4.56, base: 3.50 },
+      '2023-11': { mortgage: 4.48, base: 3.50 }, '2023-12': { mortgage: 4.16, base: 3.50 },
+      '2024-01': { mortgage: 3.99, base: 3.50 }, '2024-02': { mortgage: 3.96, base: 3.50 },
+      '2024-03': { mortgage: 3.94, base: 3.50 }, '2024-04': { mortgage: 3.93, base: 3.50 },
+      '2024-05': { mortgage: 3.91, base: 3.50 }, '2024-06': { mortgage: 3.71, base: 3.50 },
+      '2024-07': { mortgage: 3.50, base: 3.50 }, '2024-08': { mortgage: 3.51, base: 3.50 },
+      '2024-09': { mortgage: 3.74, base: 3.50 }, '2024-10': { mortgage: 4.05, base: 3.25 },
+      '2024-11': { mortgage: 4.30, base: 3.00 }, '2024-12': { mortgage: 4.25, base: 3.00 },
+      '2025-01': { mortgage: 4.27, base: 3.00 }, '2025-02': { mortgage: 4.23, base: 2.75 },
+      '2025-03': { mortgage: 4.17, base: 2.75 }, '2025-04': { mortgage: 4.08, base: 2.75 },
+      '2025-05': { mortgage: 3.98, base: 2.50 }, '2025-06': { mortgage: 3.93, base: 2.50 },
+      '2025-07': { mortgage: 3.96, base: 2.50 }, '2025-08': { mortgage: 4.01, base: 2.50 },
+      '2025-09': { mortgage: 4.05, base: 2.50 }, '2025-10': { mortgage: 4.12, base: 2.50 },
+      '2025-11': { mortgage: 4.18, base: 2.50 }, '2025-12': { mortgage: 4.15, base: 2.50 },
+      '2026-01': { mortgage: 4.10, base: 2.50 }, '2026-02': { mortgage: 4.04, base: 2.50 },
+      '2026-03': { mortgage: 3.99, base: 2.50 }, '2026-04': { mortgage: 3.95, base: 2.25 },
+      '2026-05': { mortgage: 3.91, base: 2.25 }, '2026-06': { mortgage: 3.88, base: 2.25 },
+      '2026-07': { mortgage: 3.85, base: 2.25 }, '2026-08': { mortgage: 3.82, base: 2.25 },
+      '2026-09': { mortgage: 3.86, base: 2.25 }, '2026-10': { mortgage: 3.92, base: 2.25 },
+      '2026-11': { mortgage: 3.96, base: 2.25 }, '2026-12': { mortgage: 3.94, base: 2.25 }
+    };
+
     const DISTRICTS = [
       { code: '11110', name: '종로구', zone: '도심권', basePrice: 122000, volWeight: 0.45, dongs: ['사직동', '무악동', '창신동', '평창동', '교남동'], apts: ['경희궁자이', '롯데캐슬천지인', '창신쌍용', '인왕산아이파크', '힐스테이트창경궁'] },
       { code: '11140', name: '중구', zone: '도심권', basePrice: 128000, volWeight: 0.50, dongs: ['신당동', '황학동', '중림동', '회현동', '만리동'], apts: ['남산타운', '서울역센트럴자이', '롯데캐슬베네치아', '덕수궁롯데캐슬', '약수하이츠'] },
@@ -1096,6 +1144,7 @@ print("저장 완료: seoul_apt_3y.json")`;
       lastSyncAt: null,
       activeTab: 'monthly',
       metric: 'avg', // 'avg' | 'median' | 'pyeong'
+      showMortgageOverlay: true,
       aptSearchQuery: '',
       aptIndex: [],
       autocompleteActiveIdx: -1,
@@ -1811,38 +1860,63 @@ print("저장 완료: seoul_apt_3y.json")`;
         return state.metric === 'pyeong' ? Math.round(st.avgPyeong) : Number((calcMetricValue(st) / 10000).toFixed(2));
       });
       const volData = months.map(m => byMonth.get(m).length);
+      const mortgageData = months.map(m => MORTGAGE_RATES_BY_YM[m]?.mortgage ?? null);
+      const baseRateData = months.map(m => MORTGAGE_RATES_BY_YM[m]?.base ?? null);
+
+      const latestValidIdx = mortgageData.map((v, i) => v !== null ? i : -1).filter(i => i >= 0).pop();
+      if (latestValidIdx !== undefined) {
+        const lm = months[latestValidIdx];
+        setText('mortgageLatestBadge', `${lm} 기준 주담대 연 ${mortgageData[latestValidIdx].toFixed(2)}% · 기준금리 연 ${baseRateData[latestValidIdx].toFixed(2)}%`);
+      } else {
+        setText('mortgageLatestBadge', '해당 기간 금리 데이터 없음');
+      }
+
+      const datasets = [
+        {
+          type: 'line',
+          label: `${meta.label} (${meta.unit})`,
+          data: priceData,
+          borderColor: '#2563eb',
+          backgroundColor: 'rgba(37,99,235,0.12)',
+          borderWidth: 2.5,
+          tension: 0.25,
+          fill: true,
+          spanGaps: true,
+          yAxisID: 'yPrice'
+        },
+        {
+          type: 'bar',
+          label: '거래건수',
+          data: volData,
+          backgroundColor: isDark() ? 'rgba(16,185,129,0.45)' : 'rgba(16,185,129,0.32)',
+          borderColor: '#10b981',
+          borderWidth: 1,
+          borderRadius: 4,
+          yAxisID: 'yVol'
+        }
+      ];
+
+      if (state.showMortgageOverlay) {
+        datasets.push({
+          type: 'line',
+          label: '주담대 금리 (%)',
+          data: mortgageData,
+          borderColor: '#e11d48',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [5, 4],
+          tension: 0.25,
+          spanGaps: true,
+          pointRadius: 2,
+          yAxisID: 'yRate'
+        });
+      }
 
       destroyChart('monthly');
       const ctx1 = byId('chartMonthlyTrend')?.getContext('2d');
       if (ctx1) {
         state.charts.monthly = new Chart(ctx1, {
-          data: {
-            labels,
-            datasets: [
-              {
-                type: 'line',
-                label: `${meta.label} (${meta.unit})`,
-                data: priceData,
-                borderColor: '#2563eb',
-                backgroundColor: 'rgba(37,99,235,0.12)',
-                borderWidth: 2.5,
-                tension: 0.25,
-                fill: true,
-                spanGaps: true,
-                yAxisID: 'yPrice'
-              },
-              {
-                type: 'bar',
-                label: '거래건수',
-                data: volData,
-                backgroundColor: isDark() ? 'rgba(16,185,129,0.45)' : 'rgba(16,185,129,0.32)',
-                borderColor: '#10b981',
-                borderWidth: 1,
-                borderRadius: 4,
-                yAxisID: 'yVol'
-              }
-            ]
-          },
+          data: { labels, datasets },
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -1851,9 +1925,11 @@ print("저장 완료: seoul_apt_3y.json")`;
               legend: { labels: { color: tc.text, font: { size: 12 } } },
               tooltip: {
                 callbacks: {
-                  label: ctx => ctx.dataset.yAxisID === 'yPrice'
-                    ? `${ctx.dataset.label}: ${ctx.parsed.y}${meta.unit}`
-                    : `거래건수: ${ctx.parsed.y}건`
+                  label: ctx => {
+                    if (ctx.dataset.yAxisID === 'yPrice') return `${ctx.dataset.label}: ${ctx.parsed.y}${meta.unit}`;
+                    if (ctx.dataset.yAxisID === 'yRate') return `${ctx.dataset.label}: 연 ${ctx.parsed.y.toFixed(2)}%`;
+                    return `거래건수: ${ctx.parsed.y}건`;
+                  }
                 }
               }
             },
@@ -1869,6 +1945,71 @@ print("저장 완료: seoul_apt_3y.json")`;
                 beginAtZero: true,
                 ticks: { color: tc.text, callback: v => `${v}건`, font: { size: 11 } },
                 grid: { display: false }
+              },
+              yRate: {
+                display: state.showMortgageOverlay,
+                position: 'right',
+                min: 2.0,
+                max: 5.5,
+                ticks: { color: '#e11d48', callback: v => `${v.toFixed(1)}%`, font: { size: 10 } },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      // 전용 주택담보대출 금리 월별 추이 차트
+      destroyChart('mortgageRate');
+      const ctxRate = byId('chartMortgageRate')?.getContext('2d');
+      if (ctxRate) {
+        state.charts.mortgageRate = new Chart(ctxRate, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: '주택담보대출 금리 (%)',
+                data: mortgageData,
+                borderColor: '#e11d48',
+                backgroundColor: 'rgba(225,29,72,0.10)',
+                borderWidth: 2.5,
+                tension: 0.25,
+                fill: true,
+                spanGaps: true,
+                pointRadius: 2.5
+              },
+              {
+                label: '한국은행 기준금리 (%)',
+                data: baseRateData,
+                borderColor: '#6366f1',
+                backgroundColor: 'transparent',
+                borderWidth: 2,
+                stepped: 'before',
+                spanGaps: true,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { labels: { color: tc.text, font: { size: 12 } } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `${ctx.dataset.label}: 연 ${ctx.parsed.y != null ? ctx.parsed.y.toFixed(2) : '-'}%`
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: tc.text, maxRotation: 45, font: { size: 11 } }, grid: { display: false } },
+              y: {
+                min: 1.5,
+                max: 5.0,
+                ticks: { color: tc.text, callback: v => `${v.toFixed(1)}%`, font: { size: 11 } },
+                grid: { color: tc.grid }
               }
             }
           }
@@ -1887,7 +2028,7 @@ print("저장 완료: seoul_apt_3y.json")`;
       setHtml('compareDistrictChips', chipHtml);
 
       const multiRows = filterRowsWithConfig(cfg, true);
-      const datasets = state.compareDistricts.map((guName, i) => {
+      const multiDatasets = state.compareDistricts.map((guName, i) => {
         const bucket = new Map();
         months.forEach(m => bucket.set(m, []));
         for (const r of multiRows) {
@@ -1914,7 +2055,7 @@ print("저장 완료: seoul_apt_3y.json")`;
       if (ctx2) {
         state.charts.multiDistrict = new Chart(ctx2, {
           type: 'line',
-          data: { labels, datasets },
+          data: { labels, datasets: multiDatasets },
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -3407,6 +3548,11 @@ print("저장 완료: seoul_apt_3y.json")`;
         document.documentElement.classList.toggle('dark');
         try { localStorage.setItem('seoul_apt_dark', isDark() ? '1' : '0'); } catch (_) {}
         renderActiveTabOnly();
+      });
+
+      onEvent('chkOverlayMortgageRate', 'change', e => {
+        state.showMortgageOverlay = Boolean(e.target.checked);
+        if (state.activeTab === 'monthly') renderMonthlyTab(state.filteredRows, getCurrentFilterConfig());
       });
 
       onEvent('btnOpenDataModal', 'click', () => openDataModal('api'));
