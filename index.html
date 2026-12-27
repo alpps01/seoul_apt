@@ -1100,6 +1100,35 @@
       '강동구': { lat: 37.5301, lng: 127.1238 }
     };
 
+    // 법정동(주소지) 중심 좌표 (단지 정밀 좌표 없을 때 구 중심보다 정확하게 계산)
+    const DONG_COORDS = {
+      '사직동': { lat: 37.5754, lng: 126.9685 }, '무악동': { lat: 37.5772, lng: 126.9585 }, '창신동': { lat: 37.5735, lng: 127.0118 }, '평창동': { lat: 37.6054, lng: 126.9675 }, '교남동': { lat: 37.5701, lng: 126.9632 },
+      '신당동': { lat: 37.5618, lng: 127.0152 }, '황학동': { lat: 37.5681, lng: 127.0205 }, '중림동': { lat: 37.5582, lng: 126.9665 }, '회현동': { lat: 37.5568, lng: 126.9792 }, '만리동': { lat: 37.5542, lng: 126.9658 },
+      '이촌동': { lat: 37.5215, lng: 126.9718 }, '한남동': { lat: 37.5345, lng: 127.0042 }, '도원동': { lat: 37.5378, lng: 126.9592 }, '효창동': { lat: 37.5415, lng: 126.9622 }, '서빙고동': { lat: 37.5198, lng: 126.9935 },
+      '옥수동': { lat: 37.5418, lng: 127.0165 }, '금호동': { lat: 37.5495, lng: 127.0218 }, '행당동': { lat: 37.5588, lng: 127.0335 }, '성수동1가': { lat: 37.5442, lng: 127.0432 }, '하왕십리동': { lat: 37.5658, lng: 127.0298 },
+      '광장동': { lat: 37.5468, lng: 127.1018 }, '자양동': { lat: 37.5342, lng: 127.0715 }, '구의동': { lat: 37.5415, lng: 127.0885 }, '화양동': { lat: 37.5442, lng: 127.0718 }, '중곡동': { lat: 37.5612, lng: 127.0835 },
+      '전농동': { lat: 37.5778, lng: 127.0548 }, '답십리동': { lat: 37.5685, lng: 127.0542 }, '이문동': { lat: 37.5968, lng: 127.0642 }, '휘경동': { lat: 37.5885, lng: 127.0618 }, '장안동': { lat: 37.5698, lng: 127.0695 },
+      '신내동': { lat: 37.6085, lng: 127.0985 }, '면목동': { lat: 37.5832, lng: 127.0882 }, '묵동': { lat: 37.6122, lng: 127.0785 }, '상봉동': { lat: 37.5965, lng: 127.0865 }, '중화동': { lat: 37.6012, lng: 127.0772 },
+      '길음동': { lat: 37.6052, lng: 127.0245 }, '돈암동': { lat: 37.5945, lng: 127.0185 }, '장위동': { lat: 37.6125, lng: 127.0518 }, '정릉동': { lat: 37.6068, lng: 127.0085 }, '하월곡동': { lat: 37.6055, lng: 127.0412 },
+      '미아동': { lat: 37.6192, lng: 127.0258 }, '번동': { lat: 37.6335, lng: 127.0325 }, '수유동': { lat: 37.6412, lng: 127.0195 }, '우이동': { lat: 37.6585, lng: 127.0112 },
+      '창동': { lat: 37.6512, lng: 127.0478 }, '방학동': { lat: 37.6658, lng: 127.0412 }, '쌍문동': { lat: 37.6518, lng: 127.0325 }, '도봉동': { lat: 37.6825, lng: 127.0458 },
+      '상계동': { lat: 37.6585, lng: 127.0652 }, '중계동': { lat: 37.6485, lng: 127.0712 }, '하계동': { lat: 37.6378, lng: 127.0668 }, '공릉동': { lat: 37.6258, lng: 127.0762 }, '월계동': { lat: 37.6252, lng: 127.0585 },
+      '녹번동': { lat: 37.6022, lng: 126.9348 }, '응암동': { lat: 37.5935, lng: 126.9212 }, '불광동': { lat: 37.6152, lng: 126.9312 }, '진관동': { lat: 37.6368, lng: 126.9185 }, '수색동': { lat: 37.5812, lng: 126.8965 },
+      '북아현동': { lat: 37.5612, lng: 126.9535 }, '남가좌동': { lat: 37.5742, lng: 126.9195 }, '홍제동': { lat: 37.5885, lng: 126.9445 }, '천연동': { lat: 37.5705, lng: 126.9585 }, '북가좌동': { lat: 37.5795, lng: 126.9112 },
+      '아현동': { lat: 37.5542, lng: 126.9538 }, '공덕동': { lat: 37.5468, lng: 126.9522 }, '대흥동': { lat: 37.5488, lng: 126.9425 }, '상암동': { lat: 37.5792, lng: 126.8925 }, '염리동': { lat: 37.5498, lng: 126.9462 },
+      '목동': { lat: 37.5285, lng: 126.8725 }, '신정동': { lat: 37.5198, lng: 126.8615 }, '신월동': { lat: 37.5225, lng: 126.8358 },
+      '마곡동': { lat: 37.5665, lng: 126.8285 }, '염창동': { lat: 37.5488, lng: 126.8732 }, '화곡동': { lat: 37.5378, lng: 126.8425 }, '가양동': { lat: 37.5625, lng: 126.8548 }, '내발산동': { lat: 37.5528, lng: 126.8355 },
+      '신도림동': { lat: 37.5095, lng: 126.8855 }, '구로동': { lat: 37.4958, lng: 126.8842 }, '개봉동': { lat: 37.4942, lng: 126.8585 }, '고척동': { lat: 37.5025, lng: 126.8595 }, '항동': { lat: 37.4812, lng: 126.8245 },
+      '독산동': { lat: 37.4685, lng: 126.8985 }, '시흥동': { lat: 37.4525, lng: 126.9012 }, '가산동': { lat: 37.4765, lng: 126.8845 },
+      '여의도동': { lat: 37.5245, lng: 126.9285 }, '신길동': { lat: 37.5085, lng: 126.9145 }, '당산동': { lat: 37.5325, lng: 126.9015 }, '문래동': { lat: 37.5175, lng: 126.8955 }, '양평동': { lat: 37.5295, lng: 126.8885 },
+      '흑석동': { lat: 37.5078, lng: 126.9615 }, '사당동': { lat: 37.4825, lng: 126.9765 }, '상도동': { lat: 37.5015, lng: 126.9425 }, '노량진동': { lat: 37.5112, lng: 126.9412 }, '대방동': { lat: 37.5085, lng: 126.9255 },
+      '봉천동': { lat: 37.4822, lng: 126.9515 }, '신림동': { lat: 37.4785, lng: 126.9285 }, '남현동': { lat: 37.4745, lng: 126.9765 },
+      '반포동': { lat: 37.5055, lng: 126.9995 }, '잠원동': { lat: 37.5145, lng: 127.0115 }, '서초동': { lat: 37.4925, lng: 127.0155 }, '방배동': { lat: 37.4825, lng: 126.9925 }, '양재동': { lat: 37.4765, lng: 127.0385 },
+      '대치동': { lat: 37.4975, lng: 127.0615 }, '압구정동': { lat: 37.5285, lng: 127.0315 }, '도곡동': { lat: 37.4895, lng: 127.0495 }, '개포동': { lat: 37.4845, lng: 127.0625 }, '삼성동': { lat: 37.5145, lng: 127.0585 },
+      '잠실동': { lat: 37.5125, lng: 127.0885 }, '가락동': { lat: 37.4965, lng: 127.1155 }, '신천동': { lat: 37.5165, lng: 127.1025 }, '문정동': { lat: 37.4875, lng: 127.1225 }, '장지동': { lat: 37.4785, lng: 127.1285 },
+      '고덕동': { lat: 37.5565, lng: 127.1555 }, '둔촌동': { lat: 37.5265, lng: 127.1365 }, '암사동': { lat: 37.5515, lng: 127.1315 }, '명일동': { lat: 37.5495, lng: 127.1455 }, '천호동': { lat: 37.5395, lng: 127.1265 }
+    };
+
     // 주요 아파트 단지별 정밀 좌표
     const APT_EXACT_COORDS = {
       '래미안원베일리': { lat: 37.5061, lng: 126.9985 },
@@ -1187,9 +1216,11 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function findNearestSubway(aptName, district) {
+    function findNearestSubway(aptName, district, dong = '') {
       const exact = APT_EXACT_COORDS[aptName];
-      const coord = exact || DISTRICT_COORDS[district];
+      const dongKey = String(dong || '').trim();
+      const dongCoord = dongKey ? DONG_COORDS[dongKey] : null;
+      const coord = exact || dongCoord || DISTRICT_COORDS[district];
       if (!coord) return null;
 
       let best = null;
@@ -1205,12 +1236,15 @@
       // 실제 보행 경로 보정계수(1.25) 및 도보 속도(분당 80m) 적용
       const walkMeters = Math.round(minDist * 1.25);
       const walkMinutes = Math.max(1, Math.round(walkMeters / 80));
+      const basisType = exact ? 'exact' : (dongCoord ? 'dong' : 'district');
       return {
         station: best.name,
         line: best.line,
         straightMeters: Math.round(minDist),
         walkMinutes,
-        isExact: Boolean(exact)
+        isExact: Boolean(exact),
+        basisType,
+        basisLabel: exact ? `${aptName} 단지 기준` : (dongCoord ? `${district} ${dongKey} 주소지 기준` : `${district} 중심 기준`)
       };
     }
 
@@ -1951,7 +1985,7 @@ print("저장 완료: seoul_apt_3y.json")`;
           if (cfg.householdKey === 'OVER_1000' && hh < 1000) return false;
         }
         if (cfg.subwayWalkKey !== 'ALL') {
-          const sw = findNearestSubway(r.apt, r.district);
+          const sw = findNearestSubway(r.apt, r.district, r.dong);
           if (!sw) return false;
           const mins = sw.walkMinutes;
           if (cfg.subwayWalkKey === 'LE_5' && mins > 5) return false;
@@ -2053,11 +2087,10 @@ print("저장 완료: seoul_apt_3y.json")`;
       const subwayBox = byId('aptNearestSubwayBox');
       if (subwayBox) {
         const refRow = latest || rows[0];
-        const info = refRow ? findNearestSubway(refRow.apt, refRow.district) : null;
+        const info = refRow ? findNearestSubway(refRow.apt, refRow.district, refRow.dong) : null;
         if (info) {
-          const basis = info.isExact ? `${refRow.apt} 단지 기준` : `${refRow.district} 중심 기준`;
           setText('aptSubwayStationText', `${info.station} (${info.line})`);
-          setText('aptSubwayWalkText', `직선 약 ${info.straightMeters.toLocaleString('ko-KR')}m · 도보 약 ${info.walkMinutes}분 (${basis})`);
+          setText('aptSubwayWalkText', `직선 약 ${info.straightMeters.toLocaleString('ko-KR')}m · 도보 약 ${info.walkMinutes}분 (${info.basisLabel})`);
           subwayBox.classList.remove('hidden');
         } else {
           subwayBox.classList.add('hidden');
