@@ -1100,6 +1100,60 @@
       '창동주공3단지': { lat: 37.6548, lng: 127.0502 }
     };
 
+    // 주요 아파트 단지별 세대수 정보 (세대)
+    const APT_HOUSEHOLD_COUNTS = {
+      '올림픽파크포레온': 12032,
+      '헬리오시티': 9510,
+      '파크리오': 6864,
+      '잠실엘스': 5678,
+      '리센츠': 5563,
+      '고덕그라시움': 4932,
+      '은마아파트': 4424,
+      '고덕아르테온': 4066,
+      '마포래미안푸르지오': 3885,
+      '트리지움': 3696,
+      '반포자이': 3410,
+      '디에이치자이개포': 1996,
+      '도곡렉슬': 3002,
+      '래미안원베일리': 2990,
+      '경희궁자이': 2533,
+      '래미안퍼스티지': 2444,
+      '래미안크레시티': 2397,
+      '창동주공3단지': 2856,
+      'SK북한산시티': 5327,
+      '관악드림타운': 3544,
+      'DMC파크뷰자이': 4300,
+      '텐즈힐': 1702,
+      '래미안옥수리버젠': 1821,
+      '래미안대치팰리스': 1608,
+      '아크로리버파크': 1612,
+      '서초그랑자이': 1446,
+      '마포프레스티지자이': 1694,
+      '포레나노원': 1062,
+      '서울숲트리마제': 688,
+      '한남더힐': 600,
+      '나인원한남': 341,
+      '시범아파트': 1584,
+      '아크로리버하임': 1073,
+      '흑석자이': 1772,
+      '목동신시가지7단지': 2550,
+      '목동신시가지14단지': 3100,
+      '선사현대': 2938,
+      '래미안솔베뉴': 1900,
+      '남산타운': 5150,
+      '한가람': 2036
+    };
+
+    function getAptHouseholds(aptName) {
+      if (!aptName) return null;
+      const clean = String(aptName).trim();
+      if (APT_HOUSEHOLD_COUNTS[clean]) return APT_HOUSEHOLD_COUNTS[clean];
+      for (const [k, v] of Object.entries(APT_HOUSEHOLD_COUNTS)) {
+        if (clean.includes(k) || k.includes(clean)) return v;
+      }
+      return null;
+    }
+
     function calcDistanceMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000;
       const toRad = d => (d * Math.PI) / 180;
@@ -1286,6 +1340,24 @@ print("저장 완료: seoul_apt_3y.json")`;
     const setText = (id, text) => { const el = byId(id); if (el) el.textContent = text; };
     const setHtml = (id, html) => { const el = byId(id); if (el) el.innerHTML = html; };
     const onEvent = (id, evt, handler) => { const el = byId(id); if (el) el.addEventListener(evt, handler); };
+
+    function isDark() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function chartThemeColors() {
+      return {
+        text: isDark() ? '#cbd5e1' : '#475569',
+        grid: isDark() ? 'rgba(148,163,184,0.16)' : 'rgba(148,163,184,0.25)'
+      };
+    }
+
+    function destroyChart(key) {
+      if (state.charts[key]) {
+        try { state.charts[key].destroy(); } catch (_) {}
+        delete state.charts[key];
+      }
+    }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -1899,7 +1971,10 @@ print("저장 완료: seoul_apt_3y.json")`;
       const latest = sorted[0];
 
       setText('aptSummaryTitle', `"${cfg.aptQuery}" 검색 결과`);
-      setText('aptSummarySubtitle', `${cfg.startYm} ~ ${cfg.endYm} 기준 일치 거래 ${rows.length.toLocaleString('ko-KR')}건`);
+      const refRowForHh = latest || rows[0];
+      const hhCount = refRowForHh ? getAptHouseholds(refRowForHh.apt) : getAptHouseholds(cfg.aptQuery);
+      const hhText = hhCount ? ` · 약 ${hhCount.toLocaleString('ko-KR')}세대` : '';
+      setText('aptSummarySubtitle', `${cfg.startYm} ~ ${cfg.endYm} 기준 일치 거래 ${rows.length.toLocaleString('ko-KR')}건${hhText}`);
       setText('aptSumCount', `${st.count.toLocaleString('ko-KR')}건`);
       setText('aptSumAvg', st.count ? formatEok(st.avg) : '-');
       setText('aptSumMax', st.count ? formatEok(st.max) : '-');
@@ -1916,8 +1991,10 @@ print("저장 완료: seoul_apt_3y.json")`;
         .slice(0, 6)
         .map(([k, c]) => {
           const [dist, dong, apt] = k.split('|');
+          const hh = getAptHouseholds(apt);
+          const hhText = hh ? ` · ${hh.toLocaleString('ko-KR')}세대` : '';
           return `<button type="button" data-narrow-apt="${escapeHtml(apt)}" data-narrow-dist="${escapeHtml(dist)}" data-narrow-dong="${escapeHtml(dong)}"
-            class="px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-[11px] font-medium transition">${escapeHtml(apt)} · ${escapeHtml(dist)} (${c})</button>`;
+            class="px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-[11px] font-medium transition">${escapeHtml(apt)} · ${escapeHtml(dist)}${hhText} (${c})</button>`;
         }).join('');
       setHtml('aptSumMatchChips', chips);
 
@@ -2836,6 +2913,8 @@ print("저장 완료: seoul_apt_3y.json")`;
         if (r.cancelled) badges.push('<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 text-[10px] font-semibold">해제</span>');
         if (r.direct) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 text-[10px] font-semibold">직거래</span>');
         if (!badges.length) badges.push('<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 text-[10px]">중개</span>');
+        const hh = getAptHouseholds(r.apt);
+        const hhSpan = hh ? ` <span class="text-slate-400 font-normal text-[11px]">(${hh.toLocaleString('ko-KR')}세대)</span>` : '';
         return `
           <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
             <td class="py-2.5 px-2 font-mono text-xs whitespace-nowrap">${r.dateStr}</td>
@@ -2843,7 +2922,7 @@ print("저장 완료: seoul_apt_3y.json")`;
             <td class="py-2.5 px-2">
               <button type="button" data-select-apt="${escapeHtml(r.apt)}" data-select-dist="${escapeHtml(r.district)}" data-select-dong="${escapeHtml(r.dong)}"
                 class="text-left font-bold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition">
-                ${escapeHtml(r.apt)}
+                ${escapeHtml(r.apt)}${hhSpan}
               </button>
             </td>
             <td class="py-2.5 px-2 text-right tabular-nums whitespace-nowrap">${r.area.toFixed(1)}㎡ <span class="text-slate-400 text-[11px]">(${r.pyeong.toFixed(1)}평)</span></td>
@@ -2861,6 +2940,8 @@ print("저장 완료: seoul_apt_3y.json")`;
         if (r.cancelled) badges.push('<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 text-[10px] font-semibold">해제</span>');
         if (r.direct) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 text-[10px] font-semibold">직거래</span>');
         if (!badges.length) badges.push('<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 text-[10px]">중개</span>');
+        const hh = getAptHouseholds(r.apt);
+        const hhText = hh ? ` · ${hh.toLocaleString('ko-KR')}세대` : '';
         return `
           <div class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2">
             <div class="flex items-start justify-between gap-2">
@@ -2869,7 +2950,7 @@ print("저장 완료: seoul_apt_3y.json")`;
                   class="text-left font-bold text-sm text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 truncate block max-w-full">
                   ${escapeHtml(r.apt)}
                 </button>
-                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(r.district)} ${escapeHtml(r.dong)} · ${r.buildYear}년(${r.age}년)</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(r.district)} ${escapeHtml(r.dong)} · ${r.buildYear}년(${r.age}년)${hhText}</div>
               </div>
               <div class="text-right shrink-0">
                 <div class="text-base font-bold text-blue-600 dark:text-blue-400">${formatEok(r.price)}</div>
@@ -2989,22 +3070,22 @@ print("저장 완료: seoul_apt_3y.json")`;
       if (proxy.includes('{url}')) {
         return proxy.replace('{url}', encodeURIComponent(targetUrl));
       }
-      if (proxy.endsWith('=') || proxy.endsWith('?')) {
-        return `${proxy}${encodeURIComponent(targetUrl)}`;
-      }
-      return `${proxy}${proxy.includes('?') ? '&' : '?'}url=${encodeURIComponent(targetUrl)}`;
-    }
-
-    function showApiDiagnostic(type, title, detailHtml) {
-      const box = byId('apiDiagnosticBox');
-      if (!box) return;
-      const styles = {
-        success: 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/35 dark:border-emerald-800 dark:text-emerald-200',
-        error: 'bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/35 dark:border-rose-800 dark:text-rose-200',
-        info: 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950/35 dark:border-blue-800 dark:text-blue-200'
-      };
-      box.className = `rounded-xl p-3.5 text-xs space-y-1 border ${styles[type] || styles.info}`;
-      box.innerHTML = `<div class="font-bold">${escapeHtml(title)}</div><div class="leading-relaxed">${detailHtml}</div>`;
+      box.innerHTML = matches.map((it, idx) => {
+        const hh = getAptHouseholds(it.apt);
+        const hhBadge = hh ? ` · ${hh.toLocaleString('ko-KR')}세대` : '';
+        return `
+        <button type="button" data-ac-idx="${idx}" data-ac-apt="${escapeHtml(it.apt)}" data-ac-dist="${escapeHtml(it.district)}" data-ac-dong="${escapeHtml(it.dong)}"
+          class="ac-item w-full text-left px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-xs transition ${idx === state.autocompleteActiveIdx ? 'bg-blue-50 dark:bg-blue-950/50' : ''}">
+          <div class="min-w-0">
+            <div class="font-bold truncate">${escapeHtml(it.apt)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(it.district)} ${escapeHtml(it.dong)} · ${it.buildYear}년 준공${hhBadge}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-semibold text-blue-600 dark:text-blue-400">${formatEok(it.avg)}</div>
+            <div class="text-[10px] text-slate-400">${it.count}건</div>
+          </div>
+        </button>`;
+      }).join('');
       box.classList.remove('hidden');
     }
 
