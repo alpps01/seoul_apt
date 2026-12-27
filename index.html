@@ -183,7 +183,7 @@
             <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110 4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110 4m0 4v2m0-6V4" />
             </svg>
-            <span>상세 필터 (기간 · 구 · 평형 · 연식 · 가격)</span>
+            <span>상세 필터 (기간 · 구 · 평형 · 연식 · 가격 · 세대수 · 도보)</span>
             <span id="mobileFilterCountBadge" class="hidden px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">0</span>
           </span>
           <svg id="iconMobileFilterChevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -194,7 +194,7 @@
 
       <!-- 상세 필터 본문 (모바일 접이식, PC 항상 펼침) -->
       <div id="collapsibleFilterBody" class="hidden sm:block space-y-3.5 pt-1">
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
           <div>
             <label for="filterPeriodPreset" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">분석 기간</label>
             <select id="filterPeriodPreset" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500">
@@ -259,6 +259,29 @@
               <option value="5_TO_10">5억 ~ 10억</option>
               <option value="10_TO_20">10억 ~ 20억 미만</option>
               <option value="OVER_20">20억 이상</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterHouseholds" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">세대수</label>
+            <select id="filterHouseholds" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">전체 세대수</option>
+              <option value="UNDER_100">100세대 미만</option>
+              <option value="100_TO_500">100~500세대</option>
+              <option value="500_TO_1000">500~1,000세대</option>
+              <option value="OVER_1000">1,000세대 이상</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filterSubwayWalk" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">지하철 도보거리</label>
+            <select id="filterSubwayWalk" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">전체 거리</option>
+              <option value="LE_5">5분 이내</option>
+              <option value="LE_10">10분 이내</option>
+              <option value="LE_15">15분 이내</option>
+              <option value="LE_20">20분 이내</option>
+              <option value="OVER_20">20분 이상</option>
             </select>
           </div>
         </div>
@@ -1888,6 +1911,8 @@ print("저장 완료: seoul_apt_3y.json")`;
         sizeKey: byId('filterSize')?.value || 'ALL',
         ageKey: byId('filterAge')?.value || 'ALL',
         priceKey: byId('filterPriceRange')?.value || 'ALL',
+        householdKey: byId('filterHouseholds')?.value || 'ALL',
+        subwayWalkKey: byId('filterSubwayWalk')?.value || 'ALL',
         excludeCancelled: Boolean(byId('chkExcludeCancelled')?.checked),
         excludeDirect: Boolean(byId('chkExcludeDirect')?.checked),
         aptQuery: (state.aptSearchQuery || '').trim()
@@ -1917,6 +1942,24 @@ print("저장 완료: seoul_apt_3y.json")`;
         if (cfg.sizeKey !== 'ALL' && r.sizeKey !== cfg.sizeKey) return false;
         if (cfg.ageKey !== 'ALL' && r.ageKey !== cfg.ageKey) return false;
         if (cfg.priceKey !== 'ALL' && r.priceKey !== cfg.priceKey) return false;
+        if (cfg.householdKey !== 'ALL') {
+          const hh = getAptHouseholds(r.apt);
+          if (!hh) return false;
+          if (cfg.householdKey === 'UNDER_100' && hh >= 100) return false;
+          if (cfg.householdKey === '100_TO_500' && (hh < 100 || hh >= 500)) return false;
+          if (cfg.householdKey === '500_TO_1000' && (hh < 500 || hh >= 1000)) return false;
+          if (cfg.householdKey === 'OVER_1000' && hh < 1000) return false;
+        }
+        if (cfg.subwayWalkKey !== 'ALL') {
+          const sw = findNearestSubway(r.apt, r.district);
+          if (!sw) return false;
+          const mins = sw.walkMinutes;
+          if (cfg.subwayWalkKey === 'LE_5' && mins > 5) return false;
+          if (cfg.subwayWalkKey === 'LE_10' && mins > 10) return false;
+          if (cfg.subwayWalkKey === 'LE_15' && mins > 15) return false;
+          if (cfg.subwayWalkKey === 'LE_20' && mins > 20) return false;
+          if (cfg.subwayWalkKey === 'OVER_20' && mins <= 20) return false;
+        }
         if (tokens.length > 0) {
           const hay = `${r.apt} ${r.district} ${r.dong}`.toLowerCase();
           if (!tokens.every(t => hay.includes(t))) return false;
@@ -1935,6 +1978,8 @@ print("저장 완료: seoul_apt_3y.json")`;
       if (cfg.sizeKey !== 'ALL') cnt++;
       if (cfg.ageKey !== 'ALL') cnt++;
       if (cfg.priceKey !== 'ALL') cnt++;
+      if (cfg.householdKey !== 'ALL') cnt++;
+      if (cfg.subwayWalkKey !== 'ALL') cnt++;
       if (cfg.excludeDirect) cnt++;
       if (!cfg.excludeCancelled) cnt++;
       badge.textContent = String(cnt);
@@ -1979,7 +2024,8 @@ print("저장 완료: seoul_apt_3y.json")`;
       const refRowForHh = latest || rows[0];
       const hhCount = refRowForHh ? getAptHouseholds(refRowForHh.apt) : getAptHouseholds(cfg.aptQuery);
       const hhText = hhCount ? ` · 약 ${hhCount.toLocaleString('ko-KR')}세대` : '';
-      setText('aptSummarySubtitle', `${cfg.startYm} ~ ${cfg.endYm} 기준 일치 거래 ${rows.length.toLocaleString('ko-KR')}건${hhText}`);
+      const buildYearText = refRowForHh && refRowForHh.buildYear ? ` · ${refRowForHh.buildYear}년 준공(${refRowForHh.age}년차)` : '';
+      setText('aptSummarySubtitle', `${cfg.startYm} ~ ${cfg.endYm} 기준 일치 거래 ${rows.length.toLocaleString('ko-KR')}건${buildYearText}${hhText}`);
       setText('aptSumCount', `${st.count.toLocaleString('ko-KR')}건`);
       setText('aptSumAvg', st.count ? formatEok(st.avg) : '-');
       setText('aptSumMax', st.count ? `${formatEok(st.max)}${st.maxRow ? ` (${st.maxRow.dateStr.slice(2).replace(/-/g, '.')})` : ''}` : '-');
@@ -3685,6 +3731,8 @@ print("저장 완료: seoul_apt_3y.json")`;
       if (byId('filterSize')) byId('filterSize').value = 'ALL';
       if (byId('filterAge')) byId('filterAge').value = 'ALL';
       if (byId('filterPriceRange')) byId('filterPriceRange').value = 'ALL';
+      if (byId('filterHouseholds')) byId('filterHouseholds').value = 'ALL';
+      if (byId('filterSubwayWalk')) byId('filterSubwayWalk').value = 'ALL';
       if (byId('chkExcludeCancelled')) byId('chkExcludeCancelled').checked = true;
       if (byId('chkExcludeDirect')) byId('chkExcludeDirect').checked = false;
       state.selectedMapDistrict = null;
@@ -3902,6 +3950,8 @@ print("저장 완료: seoul_apt_3y.json")`;
       onEvent('filterSize', 'change', applyFiltersAndRender);
       onEvent('filterAge', 'change', applyFiltersAndRender);
       onEvent('filterPriceRange', 'change', applyFiltersAndRender);
+      onEvent('filterHouseholds', 'change', applyFiltersAndRender);
+      onEvent('filterSubwayWalk', 'change', applyFiltersAndRender);
       onEvent('chkExcludeCancelled', 'change', applyFiltersAndRender);
       onEvent('chkExcludeDirect', 'change', applyFiltersAndRender);
       onEvent('btnResetFilters', 'click', resetAllFilters);
