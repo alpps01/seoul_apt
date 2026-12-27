@@ -328,11 +328,11 @@
         </div>
         <div class="rounded-xl bg-white/15 p-2.5">
           <div class="text-[11px] text-blue-100">최고가</div>
-          <div id="aptSumMax" class="text-base font-bold mt-0.5">-</div>
+          <div id="aptSumMax" class="text-sm font-bold mt-0.5">-</div>
         </div>
         <div class="rounded-xl bg-white/15 p-2.5">
           <div class="text-[11px] text-blue-100">최저가</div>
-          <div id="aptSumMin" class="text-base font-bold mt-0.5">-</div>
+          <div id="aptSumMin" class="text-sm font-bold mt-0.5">-</div>
         </div>
         <div class="rounded-xl bg-white/15 p-2.5 col-span-2 sm:col-span-1">
           <div class="text-[11px] text-blue-100">최근 실거래</div>
@@ -1473,7 +1473,7 @@ print("저장 완료: seoul_apt_3y.json")`;
 
     function calcStats(rows) {
       if (!rows || !rows.length) {
-        return { count: 0, avg: 0, median: 0, avgPyeong: 0, min: 0, max: 0, maxRow: null };
+        return { count: 0, avg: 0, median: 0, avgPyeong: 0, min: 0, max: 0, minRow: null, maxRow: null };
       }
       const prices = rows.map(r => r.price).sort((a, b) => a - b);
       const sum = prices.reduce((acc, v) => acc + v, 0);
@@ -1481,7 +1481,11 @@ print("저장 완료: seoul_apt_3y.json")`;
       const median = prices.length % 2 === 1 ? prices[mid] : (prices[mid - 1] + prices[mid]) / 2;
       const pySum = rows.reduce((acc, r) => acc + r.pyeongPrice, 0);
       let maxRow = rows[0];
-      for (const r of rows) if (r.price > maxRow.price) maxRow = r;
+      let minRow = rows[0];
+      for (const r of rows) {
+        if (r.price > maxRow.price) maxRow = r;
+        if (r.price < minRow.price) minRow = r;
+      }
       return {
         count: rows.length,
         avg: sum / prices.length,
@@ -1489,6 +1493,7 @@ print("저장 완료: seoul_apt_3y.json")`;
         avgPyeong: pySum / rows.length,
         min: prices[0],
         max: prices[prices.length - 1],
+        minRow,
         maxRow
       };
     }
@@ -1977,9 +1982,9 @@ print("저장 완료: seoul_apt_3y.json")`;
       setText('aptSummarySubtitle', `${cfg.startYm} ~ ${cfg.endYm} 기준 일치 거래 ${rows.length.toLocaleString('ko-KR')}건${hhText}`);
       setText('aptSumCount', `${st.count.toLocaleString('ko-KR')}건`);
       setText('aptSumAvg', st.count ? formatEok(st.avg) : '-');
-      setText('aptSumMax', st.count ? formatEok(st.max) : '-');
-      setText('aptSumMin', st.count ? formatEok(st.min) : '-');
-      setText('aptSumLatest', latest ? `${formatEok(latest.price)} (${latest.dateStr.slice(2)})` : '-');
+      setText('aptSumMax', st.count ? `${formatEok(st.max)}${st.maxRow ? ` (${st.maxRow.dateStr.slice(2).replace(/-/g, '.')})` : ''}` : '-');
+      setText('aptSumMin', st.count ? `${formatEok(st.min)}${st.minRow ? ` (${st.minRow.dateStr.slice(2).replace(/-/g, '.')})` : ''}` : '-');
+      setText('aptSumLatest', latest ? `${formatEok(latest.price)} (${latest.dateStr.slice(2).replace(/-/g, '.')})` : '-');
 
       const uniq = new Map();
       for (const r of rows) {
@@ -3070,22 +3075,19 @@ print("저장 완료: seoul_apt_3y.json")`;
       if (proxy.includes('{url}')) {
         return proxy.replace('{url}', encodeURIComponent(targetUrl));
       }
-      box.innerHTML = matches.map((it, idx) => {
-        const hh = getAptHouseholds(it.apt);
-        const hhBadge = hh ? ` · ${hh.toLocaleString('ko-KR')}세대` : '';
-        return `
-        <button type="button" data-ac-idx="${idx}" data-ac-apt="${escapeHtml(it.apt)}" data-ac-dist="${escapeHtml(it.district)}" data-ac-dong="${escapeHtml(it.dong)}"
-          class="ac-item w-full text-left px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-xs transition ${idx === state.autocompleteActiveIdx ? 'bg-blue-50 dark:bg-blue-950/50' : ''}">
-          <div class="min-w-0">
-            <div class="font-bold truncate">${escapeHtml(it.apt)}</div>
-            <div class="text-[11px] text-slate-400">${escapeHtml(it.district)} ${escapeHtml(it.dong)} · ${it.buildYear}년 준공${hhBadge}</div>
-          </div>
-          <div class="text-right shrink-0">
-            <div class="font-semibold text-blue-600 dark:text-blue-400">${formatEok(it.avg)}</div>
-            <div class="text-[10px] text-slate-400">${it.count}건</div>
-          </div>
-        </button>`;
-      }).join('');
+      return `${proxy}${encodeURIComponent(targetUrl)}`;
+    }
+
+    function showApiDiagnostic(type, title, bodyHtml) {
+      const box = byId('apiDiagnosticBox');
+      if (!box) return;
+      const cls = {
+        success: 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200',
+        error: 'bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200',
+        info: 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950/40 dark:border-blue-800 dark:text-blue-200'
+      }[type] || 'bg-slate-50 border-slate-200 text-slate-800';
+      box.className = `rounded-xl p-3.5 text-xs space-y-1 border ${cls}`;
+      box.innerHTML = `<div class="font-bold">${escapeHtml(title)}</div><div>${bodyHtml}</div>`;
       box.classList.remove('hidden');
     }
 
