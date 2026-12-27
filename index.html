@@ -340,44 +340,13 @@
         </div>
       </div>
       <div id="aptSumMatchChips" class="flex flex-wrap gap-1.5"></div>
-    </section>
-
-    <!-- KPI 카드 영역 -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span>평균 실거래가</span>
-          <span class="px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 text-[10px] font-bold">AVG</span>
+      <!-- 가장 가까운 지하철역 & 도보 시간 안내 -->
+      <div id="aptNearestSubwayBox" class="hidden rounded-xl bg-white/15 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded-full bg-white/25 font-bold text-[11px] shrink-0">인근 지하철</span>
+          <span id="aptSubwayStationText" class="font-bold truncate">-</span>
         </div>
-        <div id="kpiAvgPrice" class="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">-</div>
-        <div id="kpiAvgDelta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">-</div>
-      </div>
-
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span>중위 실거래가</span>
-          <span class="px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold">MED</span>
-        </div>
-        <div id="kpiMedianPrice" class="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">-</div>
-        <div id="kpiMedianDelta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">-</div>
-      </div>
-
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span>평균 평당가 (3.3㎡)</span>
-          <span class="px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold">PY</span>
-        </div>
-        <div id="kpiPyeongPrice" class="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">-</div>
-        <div id="kpiPyeongDelta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">-</div>
-      </div>
-
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
-        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span>거래건수 / 최고가</span>
-          <span class="px-1.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 text-[10px] font-bold">VOL</span>
-        </div>
-        <div id="kpiTotalCount" class="text-xl sm:text-2xl font-extrabold mt-2 tracking-tight">-</div>
-        <div id="kpiMaxPrice" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">-</div>
+        <div id="aptSubwayWalkText" class="font-semibold text-blue-100 shrink-0">-</div>
       </div>
     </section>
 
@@ -1029,6 +998,144 @@
 
     const DISTRICT_MAP = new Map(DISTRICTS.map(d => [d.name, d]));
     const DISTRICT_BY_CODE = new Map(DISTRICTS.map(d => [d.code, d]));
+
+    // 서울 주요 지하철역 좌표 (직선거리 및 예상 도보시간 산출용)
+    const SEOUL_SUBWAY_STATIONS = [
+      { name: '광화문역', line: '5호선', lat: 37.5716, lng: 126.9765 },
+      { name: '경복궁역', line: '3호선', lat: 37.5758, lng: 126.9736 },
+      { name: '동대문역', line: '1·4호선', lat: 37.5714, lng: 127.0097 },
+      { name: '서울역', line: '1·4호선·공항철도', lat: 37.5547, lng: 126.9707 },
+      { name: '약수역', line: '3·6호선', lat: 37.5543, lng: 127.0109 },
+      { name: '신당역', line: '2·6호선', lat: 37.5659, lng: 127.0178 },
+      { name: '이촌역', line: '4호선·경의중앙', lat: 37.5222, lng: 126.9741 },
+      { name: '한남역', line: '경의중앙', lat: 37.5294, lng: 127.0090 },
+      { name: '신용산역', line: '4호선', lat: 37.5291, lng: 126.9679 },
+      { name: '옥수역', line: '3호선·경의중앙', lat: 37.5407, lng: 127.0180 },
+      { name: '왕십리역', line: '2·5호선·수인분당', lat: 37.5612, lng: 127.0371 },
+      { name: '서울숲역', line: '수인분당', lat: 37.5436, lng: 127.0447 },
+      { name: '건대입구역', line: '2·7호선', lat: 37.5404, lng: 127.0692 },
+      { name: '광나루역', line: '5호선', lat: 37.5453, lng: 127.1036 },
+      { name: '청량리역', line: '1호선·경의중앙·수인분당', lat: 37.5802, lng: 127.0468 },
+      { name: '답십리역', line: '5호선', lat: 37.5667, lng: 127.0527 },
+      { name: '상봉역', line: '7호선·경의중앙', lat: 37.5964, lng: 127.0856 },
+      { name: '길음역', line: '4호선', lat: 37.6034, lng: 127.0250 },
+      { name: '돌곶이역', line: '6호선', lat: 37.6105, lng: 127.0564 },
+      { name: '미아사거리역', line: '4호선', lat: 37.6132, lng: 127.0301 },
+      { name: '창동역', line: '1·4호선', lat: 37.6532, lng: 127.0477 },
+      { name: '노원역', line: '4·7호선', lat: 37.6551, lng: 127.0614 },
+      { name: '중계역', line: '7호선', lat: 37.6446, lng: 127.0643 },
+      { name: '광운대역', line: '1호선', lat: 37.6236, lng: 127.0619 },
+      { name: '녹번역', line: '3호선', lat: 37.6009, lng: 126.9358 },
+      { name: '디지털미디어시티역', line: '6호선·공항철도', lat: 37.5766, lng: 126.9009 },
+      { name: '가좌역', line: '경의중앙', lat: 37.5685, lng: 126.9154 },
+      { name: '홍제역', line: '3호선', lat: 37.5889, lng: 126.9442 },
+      { name: '아현역', line: '2호선', lat: 37.5573, lng: 126.9561 },
+      { name: '공덕역', line: '5·6호선·공항철도', lat: 37.5440, lng: 126.9516 },
+      { name: '대흥역', line: '6호선', lat: 37.5477, lng: 126.9424 },
+      { name: '목동역', line: '5호선', lat: 37.5261, lng: 126.8644 },
+      { name: '오목교역', line: '5호선', lat: 37.5244, lng: 126.8752 },
+      { name: '마곡나루역', line: '9호선·공항철도', lat: 37.5673, lng: 126.8295 },
+      { name: '발산역', line: '5호선', lat: 37.5586, lng: 126.8377 },
+      { name: '신도림역', line: '1·2호선', lat: 37.5089, lng: 126.8913 },
+      { name: '개봉역', line: '1호선', lat: 37.4946, lng: 126.8587 },
+      { name: '금천구청역', line: '1호선', lat: 37.4557, lng: 126.8941 },
+      { name: '여의나루역', line: '5호선', lat: 37.5271, lng: 126.9328 },
+      { name: '신길역', line: '1·5호선', lat: 37.5171, lng: 126.9172 },
+      { name: '당산역', line: '2·9호선', lat: 37.5344, lng: 126.9024 },
+      { name: '흑석역', line: '9호선', lat: 37.5088, lng: 126.9637 },
+      { name: '사당역', line: '2·4호선', lat: 37.4765, lng: 126.9816 },
+      { name: '서울대입구역', line: '2호선', lat: 37.4812, lng: 126.9527 },
+      { name: '신림역', line: '2호선·신림선', lat: 37.4842, lng: 126.9297 },
+      { name: '신반포역', line: '9호선', lat: 37.5035, lng: 126.9960 },
+      { name: '반포역', line: '7호선', lat: 37.5082, lng: 127.0117 },
+      { name: '강남역', line: '2호선·신분당', lat: 37.4979, lng: 127.0276 },
+      { name: '대치역', line: '3호선', lat: 37.4946, lng: 127.0636 },
+      { name: '도곡역', line: '3호선·수인분당', lat: 37.4909, lng: 127.0554 },
+      { name: '압구정역', line: '3호선', lat: 37.5270, lng: 127.0285 },
+      { name: '개포동역', line: '수인분당', lat: 37.4891, lng: 127.0661 },
+      { name: '잠실역', line: '2·8호선', lat: 37.5133, lng: 127.1001 },
+      { name: '잠실새내역', line: '2호선', lat: 37.5117, lng: 127.0861 },
+      { name: '송파역', line: '8호선', lat: 37.4998, lng: 127.1122 },
+      { name: '둔촌동역', line: '5호선', lat: 37.5278, lng: 127.1362 },
+      { name: '고덕역', line: '5호선', lat: 37.5550, lng: 127.1541 }
+    ];
+
+    // 자치구 중심 좌표 (주소 매칭 폴백용)
+    const DISTRICT_COORDS = {
+      '종로구': { lat: 37.5730, lng: 126.9794 }, '중구': { lat: 37.5641, lng: 126.9979 },
+      '용산구': { lat: 37.5326, lng: 126.9905 }, '성동구': { lat: 37.5633, lng: 127.0371 },
+      '광진구': { lat: 37.5385, lng: 127.0823 }, '동대문구': { lat: 37.5744, lng: 127.0400 },
+      '중랑구': { lat: 37.6066, lng: 127.0927 }, '성북구': { lat: 37.5891, lng: 127.0182 },
+      '강북구': { lat: 37.6396, lng: 127.0257 }, '도봉구': { lat: 37.6688, lng: 127.0471 },
+      '노원구': { lat: 37.6542, lng: 127.0568 }, '은평구': { lat: 37.6027, lng: 126.9291 },
+      '서대문구': { lat: 37.5791, lng: 126.9368 }, '마포구': { lat: 37.5663, lng: 126.9016 },
+      '양천구': { lat: 37.5169, lng: 126.8664 }, '강서구': { lat: 37.5509, lng: 126.8495 },
+      '구로구': { lat: 37.4954, lng: 126.8874 }, '금천구': { lat: 37.4569, lng: 126.8955 },
+      '영등포구': { lat: 37.5264, lng: 126.8962 }, '동작구': { lat: 37.5124, lng: 126.9393 },
+      '관악구': { lat: 37.4784, lng: 126.9516 }, '서초구': { lat: 37.4837, lng: 127.0324 },
+      '강남구': { lat: 37.5172, lng: 127.0473 }, '송파구': { lat: 37.5145, lng: 127.1059 },
+      '강동구': { lat: 37.5301, lng: 127.1238 }
+    };
+
+    // 주요 아파트 단지별 정밀 좌표
+    const APT_EXACT_COORDS = {
+      '래미안원베일리': { lat: 37.5061, lng: 126.9985 },
+      '아크로리버파크': { lat: 37.5065, lng: 126.9943 },
+      '반포자이': { lat: 37.5078, lng: 127.0112 },
+      '은마아파트': { lat: 37.4979, lng: 127.0655 },
+      '래미안대치팰리스': { lat: 37.4945, lng: 127.0586 },
+      '도곡렉슬': { lat: 37.4932, lng: 127.0488 },
+      '헬리오시티': { lat: 37.4981, lng: 127.1078 },
+      '잠실엘스': { lat: 37.5145, lng: 127.0872 },
+      '리센츠': { lat: 37.5141, lng: 127.0928 },
+      '트리지움': { lat: 37.5096, lng: 127.0905 },
+      '파크리오': { lat: 37.5206, lng: 127.1088 },
+      '올림픽파크포레온': { lat: 37.5238, lng: 127.1368 },
+      '고덕그라시움': { lat: 37.5568, lng: 127.1592 },
+      '마포래미안푸르지오': { lat: 37.5529, lng: 126.9532 },
+      '한남더힐': { lat: 37.5364, lng: 127.0056 },
+      '서울숲트리마제': { lat: 37.5413, lng: 127.0439 },
+      '경희궁자이': { lat: 37.5691, lng: 126.9642 },
+      '포레나노원': { lat: 37.6524, lng: 127.0578 },
+      '창동주공3단지': { lat: 37.6548, lng: 127.0502 }
+    };
+
+    function calcDistanceMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function findNearestSubway(aptName, district) {
+      const exact = APT_EXACT_COORDS[aptName];
+      const coord = exact || DISTRICT_COORDS[district];
+      if (!coord) return null;
+
+      let best = null;
+      let minDist = Infinity;
+      for (const st of SEOUL_SUBWAY_STATIONS) {
+        const dist = calcDistanceMeters(coord.lat, coord.lng, st.lat, st.lng);
+        if (dist < minDist) {
+          minDist = dist;
+          best = st;
+        }
+      }
+      if (!best) return null;
+      // 실제 보행 경로 보정계수(1.25) 및 도보 속도(분당 80m) 적용
+      const walkMeters = Math.round(minDist * 1.25);
+      const walkMinutes = Math.max(1, Math.round(walkMeters / 80));
+      return {
+        station: best.name,
+        line: best.line,
+        straightMeters: Math.round(minDist),
+        walkMinutes,
+        isExact: Boolean(exact)
+      };
+    }
 
     // 서울시 25개 자치구 SVG 폴리곤 (인접 변 정합 & 한강 분리)
     const SEOUL_MAP_POLYGONS = [
@@ -1813,25 +1920,20 @@ print("저장 완료: seoul_apt_3y.json")`;
             class="px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-[11px] font-medium transition">${escapeHtml(apt)} · ${escapeHtml(dist)} (${c})</button>`;
         }).join('');
       setHtml('aptSumMatchChips', chips);
-    }
 
-    /* =========================================================
-     * 9. Chart.js 공통 헬퍼 & 탭별 차트 렌더링
-     * ========================================================= */
-    function isDark() {
-      return document.documentElement.classList.contains('dark');
-    }
-
-    function chartThemeColors() {
-      return isDark()
-        ? { text: '#cbd5e1', grid: 'rgba(148,163,184,0.16)' }
-        : { text: '#475569', grid: 'rgba(148,163,184,0.25)' };
-    }
-
-    function destroyChart(key) {
-      if (state.charts[key]) {
-        try { state.charts[key].destroy(); } catch (_) {}
-        delete state.charts[key];
+      // 가장 가까운 지하철역 & 예상 도보 시간 표시
+      const subwayBox = byId('aptNearestSubwayBox');
+      if (subwayBox) {
+        const refRow = latest || rows[0];
+        const info = refRow ? findNearestSubway(refRow.apt, refRow.district) : null;
+        if (info) {
+          const basis = info.isExact ? `${refRow.apt} 단지 기준` : `${refRow.district} 중심 기준`;
+          setText('aptSubwayStationText', `${info.station} (${info.line})`);
+          setText('aptSubwayWalkText', `직선 약 ${info.straightMeters.toLocaleString('ko-KR')}m · 도보 약 ${info.walkMinutes}분 (${basis})`);
+          subwayBox.classList.remove('hidden');
+        } else {
+          subwayBox.classList.add('hidden');
+        }
       }
     }
 
