@@ -1765,7 +1765,19 @@ print("저장 완료: seoul_apt_3y.json")`;
       const map = new Map();
       for (const r of rows) {
         const key = `${r.dateStr}|${r.district}|${r.dong}|${r.apt}|${r.area.toFixed(2)}|${r.floor}|${r.price}|${r.direct ? 1 : 0}|${r.cancelled ? 1 : 0}`;
-        map.set(key, r);
+        const prev = map.get(key);
+        if (!prev) {
+          map.set(key, r);
+        } else {
+          // 새 데이터에 역/도보 정보가 있고 기존 항목에 없으면 병합하여 유지
+          map.set(key, {
+            ...prev,
+            ...r,
+            nearestStation: r.nearestStation || prev.nearestStation || null,
+            nearestLine: r.nearestLine || prev.nearestLine || null,
+            walkMin: r.walkMin || prev.walkMin || null
+          });
+        }
       }
       return Array.from(map.values());
     }
