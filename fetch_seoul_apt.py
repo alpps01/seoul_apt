@@ -113,6 +113,12 @@ def load_station_cache():
     return {}
 
 def save_station_cache(cache):
+    try:
+        with open(STATION_CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
+    except Exception as e:
+        log(f"역 정보 캐시 저장 실패 (무시): {e}")
+
 def calc_haversine_meters(lat1, lng1, lat2, lng2):
     R = 6371000.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
