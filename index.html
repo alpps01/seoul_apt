@@ -375,6 +375,86 @@
       </div>
     </section>
 
+    <!-- 핵심 KPI 요약 카드 -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">평균 거래가</div>
+        <div id="kpiAvgPrice" class="text-xl sm:text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">-</div>
+        <div id="kpiAvgDelta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">-</div>
+      </div>
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">중위 거래가</div>
+        <div id="kpiMedianPrice" class="text-xl sm:text-2xl font-extrabold mt-1">-</div>
+        <div id="kpiMedianDelta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">-</div>
+      </div>
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">평균 평당가</div>
+        <div id="kpiPyeongPrice" class="text-xl sm:text-2xl font-extrabold mt-1">-</div>
+        <div id="kpiPyeongDelta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">-</div>
+      </div>
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
+        <div class="text-xs font-medium text-slate-500 dark:text-slate-400">총 거래건수</div>
+        <div id="kpiTotalCount" class="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">-</div>
+        <div id="kpiMaxPrice" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">-</div>
+      </div>
+    </section>
+
+    <!-- 데스크톱 / 태블릿 탭 내비게이션 -->
+    <div class="hidden md:flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 overflow-x-auto no-scrollbar">
+      <button type="button" data-tab="monthly" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 bg-white dark:bg-slate-900 transition">월별 추이</button>
+      <button type="button" data-tab="map" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">서울 지도</button>
+      <button type="button" data-tab="district" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">구별 비교</button>
+      <button type="button" data-tab="size" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">평수별 분석</button>
+      <button type="button" data-tab="age" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">준공년수별 분석</button>
+      <button type="button" data-tab="table" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">실거래 내역</button>
+    </div>
+
+    <!-- 탭 1: 월별 추이 -->
+    <section id="panel-monthly" class="tab-panel space-y-4">
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold">월별 실거래가 &amp; 거래건수 추이</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">선택 기간의 가격 흐름(선)과 거래량(막대)을 함께 비교합니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium text-rose-600 dark:text-rose-400">
+              <input id="chkOverlayMortgageRate" type="checkbox" checked class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500" />
+              <span>주담대 금리 함께 보기</span>
+            </label>
+            <span id="monthlyChartBadge" class="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 font-semibold text-[11px]">-</span>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartMonthlyTrend"></canvas>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold">주택담보대출 금리 vs 한국은행 기준금리 월별 추이</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">예금은행 신규취급액 기준 주담대 금리(참고 벤치마크)와 기준금리 비교</p>
+          </div>
+          <span id="mortgageLatestBadge" class="px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-semibold text-[11px]">-</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartMortgageRate"></canvas>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold">자치구별 월간 가격 다중 비교 (최대 5개구)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">아래 자치구 칩을 눌러 추이를 비교해 보세요.</p>
+        </div>
+        <div id="compareDistrictChips" class="flex flex-wrap gap-1.5"></div>
+        <div class="chart-box">
+          <canvas id="chartMultiDistrict"></canvas>
+        </div>
+      </div>
+    </section>
+
     <!-- 탭 2: 서울 지도 -->
     <section id="panel-map" class="tab-panel hidden space-y-4">
       <!-- 동기간 비교 요약 배너 -->
