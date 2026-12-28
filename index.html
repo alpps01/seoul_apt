@@ -369,65 +369,8 @@
           <span class="px-2 py-0.5 rounded-full bg-white/25 font-bold text-[11px] shrink-0">인근 지하철</span>
           <span id="aptSubwayStationText" class="font-bold truncate">-</span>
         </div>
-        <div id="aptSubwayWalkText" class="font-semibold text-blue-100 shrink-0">-</div>
-      </div>
-    </section>
-
-    <!-- 탭 내비게이션 (태블릿/PC 상단 탭, 모바일은 하단 고정 바 사용) -->
-    <nav class="hidden md:flex items-center gap-1.5 overflow-x-auto pb-0 border-b border-slate-200 dark:border-slate-800" aria-label="분석 탭">
-      <button type="button" data-tab="monthly" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 bg-white dark:bg-slate-900 transition">월별 추이</button>
-      <button type="button" data-tab="map" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">서울 지도</button>
-      <button type="button" data-tab="district" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">구별 비교</button>
-      <button type="button" data-tab="size" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">평수별 분석</button>
-      <button type="button" data-tab="age" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">준공년수별 분석</button>
-      <button type="button" data-tab="table" class="tab-btn shrink-0 px-4 py-2.5 rounded-t-xl text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition">실거래 내역</button>
-    </nav>
-
-    <!-- 탭 1: 월별 추이 -->
-    <section id="panel-monthly" class="tab-panel space-y-4">
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h3 class="text-sm sm:text-base font-bold">월별 실거래가 &amp; 거래건수 추이</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">선택 조건에 해당하는 월별 가격 지표(선), 거래량(막대), 주택담보대출 금리(점선) 비교</p>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-[11px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer select-none">
-              <input id="chkOverlayMortgageRate" type="checkbox" checked class="w-3.5 h-3.5 rounded text-rose-600 focus:ring-rose-500" />
-              <span>주담대 금리 함께 보기</span>
-            </label>
-            <span id="monthlyChartBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">-</span>
-          </div>
-        </div>
-        <div class="chart-box">
-          <canvas id="chartMonthlyTrend"></canvas>
-        </div>
-      </div>
-
-      <!-- 신규: 주택담보대출 금리 월별 추이 전용 카드 -->
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h3 class="text-sm sm:text-base font-bold">주택담보대출 금리 월별 추이 (연 %)</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">예금은행 신규취급액 기준 주담대 평균 금리 vs 한국은행 기준금리 참고 추이</p>
-          </div>
-          <span id="mortgageLatestBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60">-</span>
-        </div>
-        <div class="chart-box">
-          <canvas id="chartMortgageRate"></canvas>
-        </div>
-      </div>
-
-      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
-        <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-          <div>
-            <h3 class="text-sm sm:text-base font-bold">자치구별 월간 가격 비교</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">아래 칩을 눌러 최대 5개 자치구의 추이를 겹쳐 비교하세요.</p>
-          </div>
-        </div>
-        <div id="compareDistrictChips" class="flex flex-wrap gap-1.5 mb-3"></div>
-        <div class="chart-box">
-          <canvas id="chartMultiDistrict"></canvas>
+        <div class="flex items-center gap-2 flex-wrap shrink-0">
+          <span id="aptSubwayWalkText" class="font-semibold text-blue-100">-</span>
         </div>
       </div>
     </section>
@@ -1731,7 +1674,10 @@ print("저장 완료: seoul_apt_3y.json")`;
         priceKey: getPriceRangeKey(price),
         pyeongPrice,
         direct: Boolean(raw.direct),
-        cancelled: Boolean(raw.cancelled)
+        cancelled: Boolean(raw.cancelled),
+        nearestStation: raw.nearestStation || null,
+        nearestLine: raw.nearestLine || null,
+        walkMin: Number.isFinite(Number(raw.walkMin)) && Number(raw.walkMin) > 0 ? Math.round(Number(raw.walkMin)) : null
       };
     }
 
@@ -2218,10 +2164,20 @@ print("저장 완료: seoul_apt_3y.json")`;
       const subwayBox = byId('aptNearestSubwayBox');
       if (subwayBox) {
         const refRow = latest || rows[0];
-        const info = refRow ? findNearestSubway(refRow.apt, refRow.district, refRow.dong) : null;
+        let info = null;
+        if (refRow && refRow.nearestStation && refRow.walkMin) {
+          info = {
+            station: refRow.nearestStation,
+            line: refRow.nearestLine || '인근역',
+            walkMinutes: refRow.walkMin,
+            basisLabel: '수집 데이터 매핑 기준'
+          };
+        } else if (refRow) {
+          info = findNearestSubway(refRow.apt, refRow.district, refRow.dong);
+        }
         if (info) {
           setText('aptSubwayStationText', `${info.station} (${info.line})`);
-          setText('aptSubwayWalkText', `직선 약 ${info.straightMeters.toLocaleString('ko-KR')}m · 도보 약 ${info.walkMinutes}분 (${info.basisLabel})`);
+          setText('aptSubwayWalkText', `도보 약 ${info.walkMinutes}분 (${info.basisLabel})`);
           subwayBox.classList.remove('hidden');
         } else {
           subwayBox.classList.add('hidden');
