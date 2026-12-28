@@ -1026,61 +1026,164 @@
     const SEOUL_SUBWAY_STATIONS = [
       { name: '광화문역', line: '5호선', lat: 37.5716, lng: 126.9765 },
       { name: '경복궁역', line: '3호선', lat: 37.5758, lng: 126.9736 },
+      { name: '안국역', line: '3호선', lat: 37.5765, lng: 126.9854 },
+      { name: '종로3가역', line: '1·3·5호선', lat: 37.5716, lng: 126.9918 },
       { name: '동대문역', line: '1·4호선', lat: 37.5714, lng: 127.0097 },
       { name: '서울역', line: '1·4호선·공항철도', lat: 37.5547, lng: 126.9707 },
+      { name: '충정로역', line: '2·5호선', lat: 37.5599, lng: 126.9637 },
+      { name: '서대문역', line: '5호선', lat: 37.5657, lng: 126.9666 },
+      { name: '독립문역', line: '3호선', lat: 37.5745, lng: 126.9577 },
+      { name: '무악재역', line: '3호선', lat: 37.5823, lng: 126.9503 },
       { name: '약수역', line: '3·6호선', lat: 37.5543, lng: 127.0109 },
       { name: '신당역', line: '2·6호선', lat: 37.5659, lng: 127.0178 },
+      { name: '청구역', line: '5·6호선', lat: 37.5602, lng: 127.0138 },
+      { name: '동묘앞역', line: '1·6호선', lat: 37.5732, lng: 127.0164 },
+      { name: '신설동역', line: '1·2호선·우이신설', lat: 37.5753, lng: 127.0251 },
       { name: '이촌역', line: '4호선·경의중앙', lat: 37.5222, lng: 126.9741 },
       { name: '한남역', line: '경의중앙', lat: 37.5294, lng: 127.0090 },
       { name: '신용산역', line: '4호선', lat: 37.5291, lng: 126.9679 },
+      { name: '삼각지역', line: '4·6호선', lat: 37.5348, lng: 126.9731 },
+      { name: '효창공원앞역', line: '6호선·경의중앙', lat: 37.5392, lng: 126.9614 },
       { name: '옥수역', line: '3호선·경의중앙', lat: 37.5407, lng: 127.0180 },
+      { name: '금호역', line: '3호선', lat: 37.5480, lng: 127.0158 },
+      { name: '신금호역', line: '5호선', lat: 37.5545, lng: 127.0203 },
+      { name: '행당역', line: '5호선', lat: 37.5573, lng: 127.0295 },
       { name: '왕십리역', line: '2·5호선·수인분당', lat: 37.5612, lng: 127.0371 },
+      { name: '상왕십리역', line: '2호선', lat: 37.5644, lng: 127.0294 },
       { name: '서울숲역', line: '수인분당', lat: 37.5436, lng: 127.0447 },
+      { name: '뚝섬역', line: '2호선', lat: 37.5472, lng: 127.0474 },
       { name: '건대입구역', line: '2·7호선', lat: 37.5404, lng: 127.0692 },
+      { name: '구의역', line: '2호선', lat: 37.5371, lng: 127.0860 },
+      { name: '강변역', line: '2호선', lat: 37.5351, lng: 127.0947 },
       { name: '광나루역', line: '5호선', lat: 37.5453, lng: 127.1036 },
+      { name: '아차산역', line: '5호선', lat: 37.5517, lng: 127.0897 },
+      { name: '군자역', line: '5·7호선', lat: 37.5571, lng: 127.0795 },
       { name: '청량리역', line: '1호선·경의중앙·수인분당', lat: 37.5802, lng: 127.0468 },
+      { name: '제기동역', line: '1호선', lat: 37.5781, lng: 127.0349 },
+      { name: '회기역', line: '1호선·경의중앙', lat: 37.5895, lng: 127.0576 },
+      { name: '외대앞역', line: '1호선', lat: 37.5961, lng: 127.0635 },
+      { name: '신이문역', line: '1호선', lat: 37.6018, lng: 127.0673 },
       { name: '답십리역', line: '5호선', lat: 37.5667, lng: 127.0527 },
+      { name: '장한평역', line: '5호선', lat: 37.5614, lng: 127.0646 },
       { name: '상봉역', line: '7호선·경의중앙', lat: 37.5964, lng: 127.0856 },
+      { name: '면목역', line: '7호선', lat: 37.5886, lng: 127.0875 },
+      { name: '중화역', line: '7호선', lat: 37.6025, lng: 127.0792 },
+      { name: '먹골역', line: '7호선', lat: 37.6106, lng: 127.0777 },
+      { name: '신내역', line: '6호선·경춘선', lat: 37.6129, lng: 127.1032 },
       { name: '길음역', line: '4호선', lat: 37.6034, lng: 127.0250 },
+      { name: '성신여대입구역', line: '4호선·우이신설', lat: 37.5926, lng: 127.0164 },
+      { name: '한성대입구역', line: '4호선', lat: 37.5885, lng: 127.0062 },
+      { name: '보문역', line: '6호선·우이신설', lat: 37.5853, lng: 127.0194 },
+      { name: '안암역', line: '6호선', lat: 37.5863, lng: 127.0291 },
+      { name: '고려대역', line: '6호선', lat: 37.5905, lng: 127.0363 },
+      { name: '월곡역', line: '6호선', lat: 37.6019, lng: 127.0415 },
+      { name: '상월곡역', line: '6호선', lat: 37.6064, lng: 127.0485 },
       { name: '돌곶이역', line: '6호선', lat: 37.6105, lng: 127.0564 },
+      { name: '석계역', line: '1·6호선', lat: 37.6148, lng: 127.0659 },
       { name: '미아사거리역', line: '4호선', lat: 37.6132, lng: 127.0301 },
+      { name: '미아역', line: '4호선', lat: 37.6267, lng: 127.0263 },
+      { name: '수유역', line: '4호선', lat: 37.6380, lng: 127.0257 },
+      { name: '쌍문역', line: '4호선', lat: 37.6486, lng: 127.0347 },
       { name: '창동역', line: '1·4호선', lat: 37.6532, lng: 127.0477 },
+      { name: '방학역', line: '1호선', lat: 37.6675, lng: 127.0443 },
+      { name: '도봉역', line: '1호선', lat: 37.6796, lng: 127.0456 },
+      { name: '도봉산역', line: '1·7호선', lat: 37.6894, lng: 127.0462 },
+      { name: '수락산역', line: '7호선', lat: 37.6779, lng: 127.0553 },
+      { name: '마들역', line: '7호선', lat: 37.6649, lng: 127.0577 },
       { name: '노원역', line: '4·7호선', lat: 37.6551, lng: 127.0614 },
+      { name: '상계역', line: '4호선', lat: 37.6609, lng: 127.0736 },
       { name: '중계역', line: '7호선', lat: 37.6446, lng: 127.0643 },
+      { name: '하계역', line: '7호선', lat: 37.6364, lng: 127.0680 },
+      { name: '공릉역', line: '7호선', lat: 37.6258, lng: 127.0729 },
+      { name: '태릉입구역', line: '6·7호선', lat: 37.6179, lng: 127.0751 },
       { name: '광운대역', line: '1호선', lat: 37.6236, lng: 127.0619 },
+      { name: '월계역', line: '1호선', lat: 37.6332, lng: 127.0588 },
+      { name: '녹천역', line: '1호선', lat: 37.6448, lng: 127.0513 },
       { name: '녹번역', line: '3호선', lat: 37.6009, lng: 126.9358 },
+      { name: '불광역', line: '3·6호선', lat: 37.6105, lng: 126.9299 },
+      { name: '연신내역', line: '3·6호선', lat: 37.6190, lng: 126.9210 },
+      { name: '구파발역', line: '3호선', lat: 37.6368, lng: 126.9188 },
+      { name: '응암역', line: '6호선', lat: 37.5986, lng: 126.9156 },
+      { name: '새절역', line: '6호선', lat: 37.5911, lng: 126.9136 },
       { name: '디지털미디어시티역', line: '6호선·공항철도', lat: 37.5766, lng: 126.9009 },
       { name: '가좌역', line: '경의중앙', lat: 37.5685, lng: 126.9154 },
       { name: '홍제역', line: '3호선', lat: 37.5889, lng: 126.9442 },
+      { name: '홍대입구역', line: '2호선·공항철도', lat: 37.5572, lng: 126.9245 },
+      { name: '합정역', line: '2·6호선', lat: 37.5495, lng: 126.9138 },
+      { name: '마포역', line: '5호선', lat: 37.5396, lng: 126.9460 },
       { name: '아현역', line: '2호선', lat: 37.5573, lng: 126.9561 },
+      { name: '애오개역', line: '5호선', lat: 37.5537, lng: 126.9568 },
       { name: '공덕역', line: '5·6호선·공항철도', lat: 37.5440, lng: 126.9516 },
       { name: '대흥역', line: '6호선', lat: 37.5477, lng: 126.9424 },
+      { name: '이대역', line: '2호선', lat: 37.5567, lng: 126.9460 },
       { name: '목동역', line: '5호선', lat: 37.5261, lng: 126.8644 },
       { name: '오목교역', line: '5호선', lat: 37.5244, lng: 126.8752 },
+      { name: '신목동역', line: '9호선', lat: 37.5443, lng: 126.8831 },
       { name: '마곡나루역', line: '9호선·공항철도', lat: 37.5673, lng: 126.8295 },
+      { name: '마곡역', line: '5호선', lat: 37.5602, lng: 126.8254 },
       { name: '발산역', line: '5호선', lat: 37.5586, lng: 126.8377 },
+      { name: '우장산역', line: '5호선', lat: 37.5488, lng: 126.8363 },
+      { name: '화곡역', line: '5호선', lat: 37.5416, lng: 126.8405 },
+      { name: '염창역', line: '9호선', lat: 37.5469, lng: 126.8749 },
+      { name: '가양역', line: '9호선', lat: 37.5614, lng: 126.8544 },
       { name: '신도림역', line: '1·2호선', lat: 37.5089, lng: 126.8913 },
+      { name: '구로역', line: '1호선', lat: 37.5030, lng: 126.8820 },
       { name: '개봉역', line: '1호선', lat: 37.4946, lng: 126.8587 },
+      { name: '대림역', line: '2·7호선', lat: 37.4932, lng: 126.8950 },
+      { name: '가산디지털단지역', line: '1·7호선', lat: 37.4811, lng: 126.8827 },
+      { name: '독산역', line: '1호선', lat: 37.4666, lng: 126.8892 },
       { name: '금천구청역', line: '1호선', lat: 37.4557, lng: 126.8941 },
+      { name: '여의도역', line: '5·9호선', lat: 37.5216, lng: 126.9242 },
       { name: '여의나루역', line: '5호선', lat: 37.5271, lng: 126.9328 },
       { name: '신길역', line: '1·5호선', lat: 37.5171, lng: 126.9172 },
+      { name: '영등포역', line: '1호선', lat: 37.5156, lng: 126.9076 },
+      { name: '문래역', line: '2호선', lat: 37.5179, lng: 126.8948 },
       { name: '당산역', line: '2·9호선', lat: 37.5344, lng: 126.9024 },
+      { name: '신풍역', line: '7호선', lat: 37.5000, lng: 126.9099 },
+      { name: '보라매역', line: '7호선·신림선', lat: 37.5000, lng: 126.9205 },
+      { name: '노량진역', line: '1·9호선', lat: 37.5133, lng: 126.9425 },
       { name: '흑석역', line: '9호선', lat: 37.5088, lng: 126.9637 },
+      { name: '상도역', line: '7호선', lat: 37.5029, lng: 126.9479 },
+      { name: '숭실대입구역', line: '7호선', lat: 37.4960, lng: 126.9536 },
+      { name: '이수역', line: '4·7호선', lat: 37.4863, lng: 126.9820 },
       { name: '사당역', line: '2·4호선', lat: 37.4765, lng: 126.9816 },
+      { name: '낙성대역', line: '2호선', lat: 37.4770, lng: 126.9635 },
       { name: '서울대입구역', line: '2호선', lat: 37.4812, lng: 126.9527 },
+      { name: '봉천역', line: '2호선', lat: 37.4824, lng: 126.9419 },
       { name: '신림역', line: '2호선·신림선', lat: 37.4842, lng: 126.9297 },
       { name: '신반포역', line: '9호선', lat: 37.5035, lng: 126.9960 },
+      { name: '고속터미널역', line: '3·7·9호선', lat: 37.5049, lng: 127.0049 },
       { name: '반포역', line: '7호선', lat: 37.5082, lng: 127.0117 },
+      { name: '잠원역', line: '3호선', lat: 37.5128, lng: 127.0112 },
+      { name: '교대역', line: '2·3호선', lat: 37.4934, lng: 127.0141 },
+      { name: '방배역', line: '2호선', lat: 37.4814, lng: 126.9976 },
+      { name: '양재역', line: '3호선·신분당', lat: 37.4842, lng: 127.0341 },
       { name: '강남역', line: '2호선·신분당', lat: 37.4979, lng: 127.0276 },
+      { name: '선릉역', line: '2호선·수인분당', lat: 37.5045, lng: 127.0490 },
+      { name: '삼성역', line: '2호선', lat: 37.5089, lng: 127.0632 },
+      { name: '역삼역', line: '2호선', lat: 37.5006, lng: 127.0365 },
       { name: '대치역', line: '3호선', lat: 37.4946, lng: 127.0636 },
       { name: '도곡역', line: '3호선·수인분당', lat: 37.4909, lng: 127.0554 },
       { name: '압구정역', line: '3호선', lat: 37.5270, lng: 127.0285 },
+      { name: '압구정로데오역', line: '수인분당', lat: 37.5274, lng: 127.0405 },
       { name: '개포동역', line: '수인분당', lat: 37.4891, lng: 127.0661 },
+      { name: '대모산입구역', line: '수인분당', lat: 37.4914, lng: 127.0727 },
       { name: '잠실역', line: '2·8호선', lat: 37.5133, lng: 127.1001 },
       { name: '잠실새내역', line: '2호선', lat: 37.5117, lng: 127.0861 },
+      { name: '종합운동장역', line: '2·9호선', lat: 37.5109, lng: 127.0736 },
+      { name: '석촌역', line: '8·9호선', lat: 37.5054, lng: 127.1069 },
       { name: '송파역', line: '8호선', lat: 37.4998, lng: 127.1122 },
+      { name: '가락시장역', line: '3·8호선', lat: 37.4925, lng: 127.1182 },
+      { name: '문정역', line: '8호선', lat: 37.4859, lng: 127.1225 },
+      { name: '장지역', line: '8호선', lat: 37.4787, lng: 127.1262 },
+      { name: '천호역', line: '5·8호선', lat: 37.5384, lng: 127.1236 },
+      { name: '암사역', line: '8호선', lat: 37.5502, lng: 127.1275 },
+      { name: '명일역', line: '5호선', lat: 37.5513, lng: 127.1440 },
+      { name: '굽은다리역', line: '5호선', lat: 37.5455, lng: 127.1429 },
       { name: '둔촌동역', line: '5호선', lat: 37.5278, lng: 127.1362 },
-      { name: '고덕역', line: '5호선', lat: 37.5550, lng: 127.1541 }
+      { name: '올림픽공원역', line: '5·9호선', lat: 37.5161, lng: 127.1308 },
+      { name: '고덕역', line: '5호선', lat: 37.5550, lng: 127.1541 },
+      { name: '상일동역', line: '5호선', lat: 37.5567, lng: 127.1664 }
     ];
 
     // 자치구 중심 좌표 (주소 매칭 폴백용)
@@ -1131,6 +1234,8 @@
 
     // 주요 아파트 단지별 정밀 좌표
     const APT_EXACT_COORDS = {
+      '길음역금호어울림센터힐': { lat: 37.6041, lng: 127.0209 },
+      '래미안길음센터피스': { lat: 37.6056, lng: 127.0235 },
       '래미안원베일리': { lat: 37.5061, lng: 126.9985 },
       '아크로리버파크': { lat: 37.5065, lng: 126.9943 },
       '반포자이': { lat: 37.5078, lng: 127.0112 },
@@ -1217,10 +1322,36 @@
     }
 
     function findNearestSubway(aptName, district, dong = '') {
-      const exact = APT_EXACT_COORDS[aptName];
+      const cleanName = String(aptName || '').trim();
+      let exact = APT_EXACT_COORDS[cleanName] || null;
+      if (!exact) {
+        for (const [k, v] of Object.entries(APT_EXACT_COORDS)) {
+          if (cleanName.includes(k) || k.includes(cleanName)) {
+            exact = v;
+            break;
+          }
+        }
+      }
       const dongKey = String(dong || '').trim();
       const dongCoord = dongKey ? DONG_COORDS[dongKey] : null;
       const coord = exact || dongCoord || DISTRICT_COORDS[district];
+
+      // 1) 단지명에 지하철역 이름이 직접 포함된 경우(예: 길음역..., 홍제역...) 해당 역 우선 참고
+      if (!exact && cleanName.includes('역')) {
+        const namedSt = SEOUL_SUBWAY_STATIONS.find(st => cleanName.includes(st.name));
+        if (namedSt) {
+          return {
+            station: namedSt.name,
+            line: namedSt.line,
+            straightMeters: 420,
+            walkMinutes: 6,
+            isExact: false,
+            basisType: 'station_name',
+            basisLabel: `단지명(${namedSt.name}) 역세권 기준`
+          };
+        }
+      }
+
       if (!coord) return null;
 
       let best = null;
@@ -1233,8 +1364,8 @@
         }
       }
       if (!best) return null;
-      // 실제 보행 경로 보정계수(1.25) 및 도보 속도(분당 80m) 적용
-      const walkMeters = Math.round(minDist * 1.25);
+      // 실제 보행 경로 보정계수(1.12) 및 도보 속도(분당 80m) 적용 (과대 추정 완화)
+      const walkMeters = Math.round(minDist * 1.12);
       const walkMinutes = Math.max(1, Math.round(walkMeters / 80));
       const basisType = exact ? 'exact' : (dongCoord ? 'dong' : 'district');
       return {
