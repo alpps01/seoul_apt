@@ -175,7 +175,7 @@ def lookup_nearest_station_nominatim(district, dong, apt):
             pass
     return None
 
-def enrich_rows_with_stations(rows, max_new_lookups=1000):
+def enrich_rows_with_stations(rows, max_new_lookups=500):
     """데이터 행에 nearestStation, nearestLine, walkMin을 캐시 기반으로 채움 (무료 Nominatim 지오코딩)"""
     cache = load_station_cache()
     new_lookups = 0
